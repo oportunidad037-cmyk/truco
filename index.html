@@ -1,0 +1,2820 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Truco Venezolano</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap');
+
+  :root {
+    --felt: #0a1c0b;
+    --felt-mid: #0f2310;
+    --felt-light: #152b16;
+    --gold: #c9a84c;
+    --gold-light: #e8c96e;
+    --gold-dim: #8a6d2a;
+    --cream: #f5edd8;
+    --red-ia: #c0392b;
+    --red-ia-light: #e07070;
+    --glow: rgba(201,168,76,0.3);
+    --card-w: 82px;
+    --card-h: 124px;
+    --radius: 10px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Crimson Text', Georgia, serif;
+    background: var(--felt);
+    color: var(--cream);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background-image:
+      radial-gradient(ellipse at 20% 20%, rgba(201,168,76,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 80%, rgba(201,168,76,0.03) 0%, transparent 60%);
+  }
+
+  #app {
+    width: 100%;
+    max-width: 780px;
+    padding: 8px 10px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    text-align: center;
+    padding: 8px 0 6px;
+    border-bottom: 1.5px solid var(--gold-dim);
+    position: relative;
+  }
+  .header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.3rem, 4.5vw, 2rem);
+    font-weight: 900;
+    color: var(--gold);
+    text-shadow: 0 0 28px var(--glow);
+    letter-spacing: 3px;
+  }
+  .header-sub {
+    font-size: clamp(.6rem, 2.5vw, .8rem);
+    color: var(--gold-light);
+    opacity: .7;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+  .settings-bar {
+    position: absolute;
+    top: 6px; right: 4px;
+    display: flex; gap: 5px;
+  }
+  .icon-btn {
+    background: rgba(0,0,0,0.5);
+    border: 1px solid var(--gold-dim);
+    border-radius: 50%;
+    width: 30px; height: 30px;
+    cursor: pointer; font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s; color: white;
+  }
+  .icon-btn:hover { background: var(--gold); color: #000; transform: scale(1.08); }
+
+  /* ── VIRA ── */
+  .vira-area {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 7px 14px;
+    background: rgba(0,0,0,0.35);
+    border-radius: 24px;
+    border: 1px solid rgba(201,168,76,0.2);
+  }
+  .vira-label { white-space: nowrap; font-size: clamp(.78rem, 3.4vw, .9rem); text-transform: uppercase; letter-spacing: 2px; color: var(--gold-light); font-weight: bold; }
+  .vira-card-container { width: 48px; height: 72px; }
+  .vira-card-container img { width: 100%; height: 100%; object-fit: contain; border-radius: 5px; box-shadow: 0 3px 10px rgba(0,0,0,0.5); }
+  #vira-info { font-size: clamp(.8rem, 3.5vw, .92rem); color: var(--gold-light); background: rgba(0,0,0,0.4); padding: 4px 10px; border-radius: 16px; text-align: center; line-height: 1.4; }
+
+  /* ── SCOREBOARD ── */
+  .scoreboard {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    background: rgba(0,0,0,0.45);
+    border: 1.5px solid var(--gold-dim);
+    border-radius: var(--radius);
+    padding: 7px 16px;
+  }
+  .score-block { text-align: center; }
+  .score-label { font-size: .8rem; text-transform: uppercase; letter-spacing: 2px; color: var(--gold-light); }
+  .score-val { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 700; color: var(--gold); line-height: 1; }
+  .score-bar-wrap { display: flex; flex-direction: column; gap: 3px; justify-content: center; min-width: 90px; }
+  .score-bar { height: 5px; border-radius: 3px; background: rgba(255,255,255,0.15); overflow: hidden; }
+  .score-bar-fill { height: 100%; border-radius: 3px; transition: width .6s ease; }
+  .score-bar-fill.jugador { background: var(--gold); }
+  .score-bar-fill.ia { background: var(--red-ia); }
+  .malos-buenos { font-size: .75rem; opacity: .8; margin-top: 1px; }
+  .score-puntos-meta { font-size: .78rem; opacity: .6; text-align: center; }
+
+  /* ── ZONA DE LABEL ── */
+  .zone-label {
+    font-size: .8rem;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    color: var(--gold-light);
+    text-align: center;
+    margin-bottom: 3px;
+    opacity: .75;
+  }
+
+  /* ── HANDS ── */
+  .hand-area {
+    border-radius: var(--radius);
+    padding: 8px 6px 10px;
+    transition: box-shadow 0.4s, border-color 0.4s;
+    border: 2px solid transparent;
+  }
+  /* MEJORA 1: indicador de turno activo */
+  .hand-area.turno-activo {
+    border-color: var(--gold);
+    box-shadow: 0 0 18px rgba(201,168,76,0.25), inset 0 0 10px rgba(201,168,76,0.05);
+    position: relative;
+  }
+  .hand-area.turno-activo::after {
+    content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+    box-shadow: 0 0 26px rgba(201,168,76,0.38), inset 0 0 14px rgba(201,168,76,0.08);
+    animation: turnoPulse 2s ease-in-out infinite;
+  }
+  .hand-area.turno-ia {
+    border-color: var(--red-ia);
+    box-shadow: 0 0 14px rgba(192,57,43,0.2);
+  }
+  @keyframes turnoPulse {
+    0%, 100% { opacity: .2; }
+    50% { opacity: 1; }
+  }
+
+  .hand {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    min-height: calc(var(--card-h) + 16px);
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .card-wrap {
+    width: var(--card-w);
+    height: var(--card-h);
+    cursor: default;
+    transition: transform 0.18s, filter 0.18s;
+    animation: dealIn 0.3s ease forwards;
+    position: relative;
+  }
+  .card-wrap img {
+    width: 100%; height: 100%;
+    object-fit: contain;
+    border-radius: 7px;
+    box-shadow: 2px 4px 10px rgba(0,0,0,0.55);
+  }
+  .card-wrap.playable { cursor: pointer; }
+  .card-wrap.playable:hover { transform: translateY(-14px) scale(1.06); z-index: 10; will-change: transform; }
+  .card-wrap.playable:hover img { box-shadow: 0 14px 18px rgba(0,0,0,0.6); }
+  .card-wrap.selected { transform: translateY(-20px) scale(1.09); z-index: 11; }
+  .card-wrap.vacio { visibility: hidden; animation: none; }
+  .card-wrap.played { opacity: 0.35; transform: scale(0.88); cursor: default; filter: grayscale(0.4); }
+
+  @keyframes dealIn {
+    from { opacity: 0; transform: translateY(-28px) scale(0.82); }
+    to   { opacity: 1; transform: translateY(0)   scale(1); }
+  }
+
+  /* ── BATALLA REDISEÑADA ── */
+  .battle-area {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
+    background: rgba(0,0,0,0.38);
+    border-radius: var(--radius);
+    border: 1px solid rgba(201,168,76,0.18);
+    padding: 10px 12px;
+    min-height: 100px;
+  }
+  .battle-slot { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .battle-label { font-size: .75rem; text-transform: uppercase; letter-spacing: 2px; color: var(--gold-light); opacity: .7; }
+  .battle-cards { display: flex; gap: 7px; min-height: 80px; align-items: center; justify-content: center; }
+  /* MEJORA 3: cartas de batalla más grandes */
+  .mini-card { width: 58px; height: 84px; transition: transform 0.2s; }
+  .mini-card img { width: 100%; height: 100%; object-fit: contain; border-radius: 6px; box-shadow: 2px 3px 8px rgba(0,0,0,0.5); }
+  .mini-card.winner img { box-shadow: 0 0 10px var(--gold); border: 2px solid var(--gold); border-radius: 6px; }
+  .mini-card.winner-ia img { box-shadow: 0 0 10px var(--red-ia); border: 2px solid var(--red-ia); border-radius: 6px; }
+
+  .battle-center { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .round-indicators { display: flex; gap: 7px; }
+  .round-dot { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--gold-dim); opacity: .35; transition: all .3s; }
+  .round-dot.win-j  { background: var(--gold); opacity: 1; border-color: var(--gold); box-shadow: 0 0 7px var(--gold); }
+  .round-dot.win-ia { background: var(--red-ia); opacity: 1; border-color: var(--red-ia); }
+  .round-dot.draw   { background: #888; opacity: .7; border-color: #888; }
+  .vuelta-label { font-size: .68rem; text-transform: uppercase; letter-spacing: 1.5px; opacity: .6; }
+
+  /* ── LOG SEPARADO EN 2 ZONAS (MEJORA 2) ── */
+  .estado-bar {
+    background: rgba(0,0,0,0.45);
+    border: 1px solid rgba(201,168,76,0.22);
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: .98rem;
+    text-align: center;
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .estado-bar { gap: .3em; flex-wrap: wrap; }
+  .estado-bar .hl  { color: var(--gold-light); font-weight: bold; }
+  .estado-bar .hl-r { color: var(--red-ia-light); font-weight: bold; }
+
+  /* MEJORA 4: burbuja de chat para la IA */
+  .ia-chat-area, .sys-chat-area {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0 4px;
+    overflow: hidden;
+  }
+  .ia-bubble {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    animation: bubbleIn 0.35s cubic-bezier(0.34,1.56,0.64,1) forwards;
+    opacity: 0;
+  }
+  @keyframes bubbleIn {
+    from { opacity: 0; transform: translateY(8px) scale(0.95); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .ia-bubble .avatar {
+    width: 28px; height: 28px;
+    background: rgba(192,57,43,0.3);
+    border: 1px solid var(--red-ia);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .ia-bubble .bubble-text {
+    background: rgba(192,57,43,0.18);
+    border: 1px solid rgba(192,57,43,0.35);
+    border-radius: 0 12px 12px 12px;
+    padding: 6px 12px;
+    font-size: .85rem;
+    color: #ffcccc;
+    max-width: 90%;
+    line-height: 1.35;
+  }
+  .system-bubble {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    animation: bubbleIn 0.25s ease forwards;
+    opacity: 0;
+  }
+  .system-bubble .avatar {
+    width: 28px; height: 28px;
+    background: rgba(201,168,76,0.2);
+    border: 1px solid var(--gold-dim);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .system-bubble .bubble-text {
+    background: rgba(201,168,76,0.1);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 0 12px 12px 12px;
+    padding: 6px 12px;
+    font-size: .95rem;
+    color: var(--cream);
+    max-width: 90%;
+    opacity: .85;
+    line-height: 1.35;
+  }
+  .system-bubble .bubble-text .hl  { color: var(--gold-light); font-weight: bold; }
+  .system-bubble .bubble-text .hl-r { color: var(--red-ia-light); font-weight: bold; }
+
+  /* ── RESPONSE PANEL ── */
+  .hand-area { position: relative; }
+  .response-panel {
+    position: absolute; left: 50%; top: 50%;
+    width: min(96%, 440px);
+    transform: translate(-50%,-50%);
+    z-index: 40;
+    background: rgba(8,18,9,0.95);
+    border: 2px solid var(--gold);
+    box-shadow: 0 12px 40px rgba(0,0,0,.85), 0 0 34px rgba(201,168,76,.4);
+    border-radius: 14px;
+    padding: 10px 12px;
+    text-align: center;
+    display: none;
+    flex-direction: column;
+    gap: 7px;
+    animation: cantoIn .28s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes cantoIn {
+    from { opacity: 0; transform: translate(-50%,-40%) scale(.88); }
+    to   { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  }
+  .response-title { font-size: .98rem; font-weight: 700; color: var(--gold-light); line-height: 1.3; }
+  .canto-toast {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%,-50%);
+    z-index: 35; pointer-events: none; display: none;
+    padding: 10px 24px; border-radius: 30px; white-space: nowrap;
+    font-family: 'Playfair Display', serif; font-weight: 900; font-size: 1.15rem; letter-spacing: 1px;
+    border: 2px solid var(--gold); color: var(--gold-light);
+    background: rgba(35,26,6,.96);
+    box-shadow: 0 8px 28px rgba(0,0,0,.8), 0 0 28px rgba(201,168,76,.5);
+  }
+  .canto-toast.ia {
+    border-color: var(--red-ia); color: #ffd6d0;
+    background: rgba(48,10,8,.96);
+    box-shadow: 0 8px 28px rgba(0,0,0,.8), 0 0 28px rgba(192,57,43,.55);
+  }
+  .canto-toast.show { display: block; animation: toastPop 1.9s ease forwards; }
+  @keyframes toastPop {
+    0%   { opacity: 0; transform: translate(-50%,-50%) scale(.6); }
+    12%  { opacity: 1; transform: translate(-50%,-50%) scale(1.1); }
+    22%  { transform: translate(-50%,-50%) scale(1); }
+    82%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%,-62%) scale(1); }
+  }
+
+  /* ── BOTONES REORGANIZADOS (MEJORA 5) ── */
+  .btn-row { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; }
+
+  .top-action-row {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+  }
+  .top-action-row .btn-play {
+    flex: 1.4;
+    min-width: 0;
+  }
+  .top-action-row .btn-gold {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .cantos-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    padding: 4px 6px;
+    background: rgba(0,0,0,0.25);
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.06);
+    width: 100%;
+  }
+  .cantos-label {
+    width: 100%;
+    font-size: .56rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    opacity: .4;
+    text-align: center;
+    margin-bottom: 1px;
+  }
+
+  .btn {
+    font-family: 'Crimson Text', serif;
+    font-size: .88rem;
+    font-weight: 600;
+    padding: 7px 16px;
+    border-radius: 8px;
+    border: 1.5px solid;
+    cursor: pointer;
+    transition: all 0.14s;
+    white-space: nowrap;
+  }
+  .btn:disabled { opacity: .28; cursor: not-allowed; transform: none !important; }
+  .btn:not(:disabled):hover { transform: translateY(-2px); }
+  .btn:not(:disabled):active { transform: translateY(0px) scale(0.97); }
+
+  .btn-play  { background: linear-gradient(135deg,#3a7a1e,#22520f); border-color: #6aaa30; color: #d8ffb0; font-size: .95rem; padding: 9px 26px; }
+  .btn-gold  { background: linear-gradient(135deg,#7a5a1a,#4a3208); border-color: var(--gold); color: var(--gold-light); }
+  .btn-blue  { background: linear-gradient(135deg,#162e6a,#0c1e4a); border-color: #3a5ab8; color: #aac0ff; }
+  .btn-purple{ background: linear-gradient(135deg,#52156a,#350d48); border-color: #9030b8; color: #ddb0ff; }
+  .btn-green { background: linear-gradient(135deg,#1e5a1e,#123412); border-color: #3a8a3a; color: #a0ffa0; }
+  .btn-red   { background: linear-gradient(135deg,#6a1212,#440a0a); border-color: #aa2424; color: #ffaaaa; }
+
+  /* ── MODALS ── */
+  .start-menu {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.92);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200;
+  }
+  .start-box {
+    background: linear-gradient(145deg,#162e17,#0a1c0b);
+    border: 2px solid var(--gold);
+    border-radius: 18px;
+    padding: 28px;
+    max-width: 380px; width: 92%;
+    text-align: center;
+  }
+  .start-title { font-family: 'Playfair Display', serif; font-size: 1.9rem; color: var(--gold); margin-bottom: 6px; }
+  .start-sub { font-size: .8rem; opacity: .55; margin-bottom: 20px; letter-spacing: 1px; }
+  .select-row { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .start-select {
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: rgba(0,0,0,0.4);
+    color: var(--cream);
+    border: 1px solid var(--gold-dim);
+    font-family: 'Crimson Text', serif;
+    font-size: .9rem;
+    width: 100%;
+  }
+  .start-select:focus { outline: none; border-color: var(--gold); }
+  .start-label { font-size: .85rem; text-align: left; color: var(--gold-light); opacity: .7; margin-bottom: 3px; }
+  .sound-row { display: flex; align-items: center; gap: 8px; justify-content: center; font-size: .82rem; margin-bottom: 16px; opacity: .75; }
+  .start-btn {
+    background: linear-gradient(135deg, var(--gold), #6a3e10);
+    border: none; color: #1a1208;
+    padding: 12px 30px; font-size: 1.1rem;
+    border-radius: 30px; font-weight: bold;
+    cursor: pointer; width: 100%;
+    font-family: 'Playfair Display', serif;
+    letter-spacing: 1px;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 4px 16px rgba(201,168,76,0.2);
+  }
+  .start-btn:hover { transform: scale(1.03); box-shadow: 0 6px 22px rgba(201,168,76,0.35); }
+
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.85);
+    display: none; align-items: center; justify-content: center;
+    z-index: 100;
+  }
+  .modal-box {
+    background: linear-gradient(145deg,#1a3a1a,#0f2310);
+    border: 2px solid var(--gold);
+    border-radius: 18px;
+    padding: 28px;
+    text-align: center;
+    max-width: 340px; width: 92%;
+  }
+  .modal-title { font-family: 'Playfair Display', serif; font-size: 1.8rem; color: var(--gold); }
+  .modal-sub { font-size: .95rem; margin: 12px 0; opacity: .85; }
+
+  /* ── STATS ── */
+  .stats-panel {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.8);
+    display: none; align-items: center; justify-content: center;
+    z-index: 200;
+  }
+  .stats-box {
+    background: linear-gradient(160deg,#162e17,#0a1c0b);
+    border: 2px solid var(--gold-dim);
+    border-radius: 16px;
+    padding: 22px 26px;
+    width: 340px; max-width: 95vw;
+  }
+  .stats-title { font-family: 'Playfair Display', serif; color: var(--gold); font-size: 1.1rem; text-align: center; margin-bottom: 16px; }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 16px; }
+  .stat-card { background: rgba(0,0,0,.3); border: 1px solid rgba(201,168,76,0.2); border-radius: 9px; padding: 10px; text-align: center; }
+  .stat-num { font-size: 1.7rem; font-weight: bold; color: var(--gold); }
+  .stat-label { font-size: .75rem; color: var(--gold-light); letter-spacing: .05em; text-transform: uppercase; margin-top: 2px; opacity: .7; }
+
+  .flor-badge {
+    display: inline-block;
+    background: linear-gradient(135deg,#52156a,#9030b8);
+    color: #fff; font-size: .8rem; font-weight: bold;
+    padding: 2px 8px; border-radius: 10px; margin-left: 5px;
+    vertical-align: middle;
+    animation: florPulse 1s infinite alternate;
+  }
+  @keyframes florPulse {
+    from { box-shadow: 0 0 4px #9030b8; }
+    to   { box-shadow: 0 0 12px #cc66ff; }
+  }
+
+  @media(max-width:520px){
+    :root { --card-w:66px; --card-h:100px; }
+    .mini-card { width:48px; height:70px; }
+    .btn { padding:6px 11px; font-size:.8rem; }
+    .response-panel .btn { padding:5px 9px; font-size:.76rem; }
+    .response-panel { padding:8px 8px; gap:5px; }
+    .btn-play { padding:8px 14px; }
+    .top-action-row { gap: 6px; }
+  }
+
+  /* ── CONFETTI ANIMATION ── */
+  @keyframes confettiFall {
+    0%   { transform: translateY(-20px) rotate(0deg) scale(1); opacity: 1; }
+    100% { transform: translateY(110vh) rotate(720deg) scale(0.5); opacity: 0; }
+  }
+
+  /* ── MODAL MEJORADO ── */
+  .modal-overlay {
+    backdrop-filter: blur(6px);
+  }
+  .modal-box {
+    position: relative;
+    overflow: hidden;
+  }
+  .modal-box::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(201,168,76,0.18) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .modal-overlay.victoria .modal-box {
+    border-color: var(--gold);
+    box-shadow: 0 0 60px rgba(201,168,76,0.4), 0 0 120px rgba(201,168,76,0.15);
+    animation: victoriaGlow 1.5s ease-in-out infinite alternate;
+  }
+  .modal-overlay.derrota .modal-box {
+    border-color: var(--red-ia);
+    box-shadow: 0 0 60px rgba(192,57,43,0.35), 0 0 120px rgba(192,57,43,0.12);
+  }
+  @keyframes victoriaGlow {
+    from { box-shadow: 0 0 40px rgba(201,168,76,0.3), 0 0 80px rgba(201,168,76,0.1); }
+    to   { box-shadow: 0 0 80px rgba(201,168,76,0.6), 0 0 160px rgba(201,168,76,0.25); }
+  }
+  .modal-title {
+    font-size: 2.2rem;
+    animation: modalTitleIn 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards;
+  }
+  @keyframes modalTitleIn {
+    from { opacity:0; transform: scale(0.5) translateY(-20px); }
+    to   { opacity:1; transform: scale(1) translateY(0); }
+  }
+  .modal-victory-stars {
+    font-size: 2rem;
+    letter-spacing: 8px;
+    margin: 8px 0;
+    animation: starsSpin 2s linear infinite;
+    display: inline-block;
+  }
+  @keyframes starsSpin {
+    from { filter: hue-rotate(0deg); }
+    to   { filter: hue-rotate(360deg); }
+  }
+
+  /* ── HEADER GLOW MEJORADO ── */
+  .header h1 {
+    animation: titlePulse 3s ease-in-out infinite;
+  }
+  @keyframes titlePulse {
+    0%,100% { text-shadow: 0 0 28px var(--glow); }
+    50%      { text-shadow: 0 0 50px rgba(201,168,76,0.55), 0 0 100px rgba(201,168,76,0.2); }
+  }
+
+  /* ── BOTONES ANIMADOS AL HOVER ── */
+  .btn-play:not(:disabled):hover { box-shadow: 0 0 20px rgba(106,170,48,0.5); }
+  .btn-gold:not(:disabled):hover { box-shadow: 0 0 18px rgba(201,168,76,0.45); }
+  .btn-blue:not(:disabled):hover { box-shadow: 0 0 16px rgba(58,90,184,0.5); }
+  .btn-purple:not(:disabled):hover { box-shadow: 0 0 16px rgba(144,48,184,0.5); }
+
+  /* ── CARTA SELECCIONADA MEJORADA ── */
+  .card-wrap.selected {
+    transform: translateY(-22px) scale(1.11);
+    animation: none;
+    will-change: transform;
+  }
+  .card-wrap.selected img { box-shadow: 0 0 16px rgba(201,168,76,0.9), 2px 4px 10px rgba(0,0,0,0.55); }
+  .card-wrap.selected::after {
+    content:''; position:absolute; inset:0; border-radius:7px; pointer-events:none;
+    box-shadow: 0 0 26px rgba(201,168,76,1);
+    animation: selectedPulse 0.8s ease-in-out infinite alternate;
+  }
+  @keyframes selectedPulse { from { opacity:.2; } to { opacity:1; } }
+
+  /* ── SCORE ANIMADO ── */
+  .score-val {
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1), color 0.3s;
+  }
+  .score-val.bump {
+    animation: scoreBump 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes scoreBump {
+    0%   { transform: scale(1); }
+    50%  { transform: scale(1.5); color: #ffd700; }
+    100% { transform: scale(1); }
+  }
+
+  /* ── VIRA AREA MEJORADA ── */
+  .vira-card-container {
+    transition: transform 0.3s;
+  }
+  .vira-card-container:hover {
+    transform: scale(1.12) rotate(-3deg);
+  }
+
+  /* ── BACKGROUND TEXTURE ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(
+        45deg,
+        transparent,
+        transparent 40px,
+        rgba(201,168,76,0.012) 40px,
+        rgba(201,168,76,0.012) 41px
+      ),
+      repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 40px,
+        rgba(201,168,76,0.012) 40px,
+        rgba(201,168,76,0.012) 41px
+      );
+    pointer-events: none;
+    z-index: 0;
+  }
+  #app { position: relative; z-index: 1; }
+
+  /* ── SOUND TOGGLE MEJORADO ── */
+  .sound-row {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 8px;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    justify-content: center;
+  }
+  .sound-row input[type=checkbox] {
+    width: 18px; height: 18px; accent-color: var(--gold); cursor: pointer;
+  }
+  .volume-row {
+    display: flex; align-items: center; gap: 8px; justify-content: center;
+    font-size: .85rem; color: var(--gold-light); opacity: .85;
+  }
+  .volume-row input[type=range] {
+    width: 90px; accent-color: var(--gold); cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <h1>♠ Truco Venezolano ♣</h1>
+    <div class="header-sub">Baraja Española · 5 niveles de dificultad</div>
+    <div class="settings-bar">
+      <button class="icon-btn" id="music-btn" title="Música">🎵</button>
+      <button class="icon-btn" id="help-btn" title="Reglas">❓</button>
+      <button class="icon-btn" id="stats-btn" title="Estadísticas">📊</button>
+    </div>
+  </div>
+
+  <div class="vira-area">
+    <span class="vira-label">🎴 LA VIRA</span>
+    <div class="vira-card-container" id="vira-card"></div>
+    <span id="vira-info">Cargando...</span>
+  </div>
+
+  <div class="scoreboard">
+    <div class="score-block">
+      <div class="score-label">TÚ</div>
+      <div class="score-val" id="score-j">0</div>
+      <div class="malos-buenos" id="mg-j">—</div>
+    </div>
+    <div class="score-bar-wrap">
+      <div class="score-bar"><div class="score-bar-fill jugador" id="bar-j" style="width:0%"></div></div>
+      <div class="score-bar"><div class="score-bar-fill ia"      id="bar-ia" style="width:0%"></div></div>
+      <div class="score-puntos-meta" id="meta-label">Meta: 24</div>
+    </div>
+    <div class="score-block">
+      <div class="score-label">IA</div>
+      <div class="score-val" id="score-ia">0</div>
+      <div class="malos-buenos" id="mg-ia">—</div>
+    </div>
+  </div>
+
+  <!-- Mano IA con indicador de turno -->
+  <div>
+    <div class="zone-label">🤖 MANO DE LA IA</div>
+    <div class="hand-area" id="ia-hand-area">
+      <div class="hand" id="ia-hand"></div>
+    <div class="canto-toast" id="canto-toast"></div>
+    <!-- Notificación central de canto: responder aquí -->
+  <div class="response-panel" id="response-panel">
+    <div class="response-title" id="response-title"></div>
+    <div class="btn-row">
+      <button class="btn btn-green"  id="btn-accept">✔ QUIERO</button>
+      <button class="btn btn-red"    id="btn-reject">✘ NO QUIERO</button>
+      <button class="btn btn-gold"   id="btn-raise" style="display:none">⬆ SUBIR</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-blue"   id="btn-env-first" style="display:none">💬 ENVIDO (va primero)</button>
+      <button class="btn btn-blue"   id="btn-falta-first" style="display:none">⚡ FALTA ENVIDO</button>
+    </div>
+  </div>
+    </div>
+  </div>
+
+  <!-- Zona de batalla rediseñada -->
+  <div class="battle-area">
+    <div class="battle-slot">
+      <div class="battle-label">TU CARTA</div>
+      <div class="battle-cards" id="battle-j"></div>
+    </div>
+    <div class="battle-center">
+      <div class="round-indicators" id="round-dots"></div>
+      <div class="vuelta-label">VUELTAS</div>
+    </div>
+    <div class="battle-slot">
+      <div class="battle-label">CARTA IA</div>
+      <div class="battle-cards" id="battle-ia"></div>
+    </div>
+  </div>
+
+  <!-- Mano jugador con indicador de turno -->
+  <div>
+    <div class="zone-label">🃏 TU MANO</div>
+    <div class="hand-area" id="player-hand-area">
+      <div class="hand" id="player-hand"></div>
+    </div>
+  </div>
+
+  <!-- Botones reorganizados -->
+  <div id="action-btns" style="display:flex;flex-direction:column;gap:5px">
+    <div class="top-action-row">
+      <button class="btn btn-play" id="btn-play-card" disabled>🎯 JUGAR CARTA</button>
+      <button class="btn btn-gold" id="btn-truco"     disabled>🔥 TRUCO</button>
+    </div>
+    <div class="cantos-group">
+      <button class="btn btn-blue"   id="btn-envido" disabled>💬 ENVIDO</button>
+      <button class="btn btn-blue"   id="btn-falta-envido" disabled>⚡ FALTA ENVIDO</button>
+      <button class="btn btn-purple" id="btn-flor" disabled>🌸 FLOR</button>
+    </div>
+  </div>
+
+  <!-- Estado bar compacta -->
+  <div class="estado-bar" id="estado-bar">🎴 Presiona "Comenzar" para jugar</div>
+
+  <!-- Mensajes del sistema (resultados) -->
+  <div class="sys-chat-area" id="sys-chat-area"></div>
+
+</div>
+
+<!-- Start Menu -->
+<div class="start-menu" id="start-menu">
+  <div class="start-box">
+    <div class="start-title">🎴 Truco Venezolano</div>
+    <div class="start-sub">BARAJA ESPAÑOLA</div>
+    <div class="select-row">
+      <div>
+        <div class="start-label">Dificultad</div>
+        <select id="difficulty-select" class="start-select">
+          <option value="easy">🎮 Fácil</option>
+          <option value="medium" selected>⚖️ Medio</option>
+          <option value="hard">🔥 Difícil</option>
+          <option value="expert">🧠 Experto</option>
+          <option value="impossible">💀 Imposible</option>
+        </select>
+      </div>
+      <div>
+        <div class="start-label">Puntos para ganar</div>
+        <select id="points-select" class="start-select">
+          <option value="12">🎯 Partida Corta (12 pts)</option>
+          <option value="24" selected>🏆 Partida Completa (24 pts)</option>
+        </select>
+      </div>
+    </div>
+    <div class="sound-row">
+      🔊 Sonido: <input type="checkbox" id="sound-toggle" checked>
+    </div>
+    <div class="volume-row">
+      🎵 Música: <input type="range" id="music-vol" min="0" max="100" value="45" oninput="if(musicGain)musicGain.gain.value=this.value/100*0.4">
+      &nbsp;🔊 Efectos: <input type="range" id="sfx-vol" min="0" max="100" value="70" oninput="if(sfxGain)sfxGain.gain.value=this.value/100*0.8">
+    </div>
+    <button class="start-btn" id="start-game-btn">♠ ¡COMENZAR PARTIDA! ♣</button>
+  </div>
+</div>
+
+<!-- Modal victoria/derrota -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-box">
+    <div class="modal-title" id="modal-title"></div>
+    <div id="modal-stars" class="modal-victory-stars" style="display:none">★ ★ ★</div>
+    <div class="modal-sub"   id="modal-sub"></div>
+    <button class="btn btn-gold" id="modal-btn" style="margin-top:14px">NUEVA PARTIDA</button>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-panel" id="stats-panel">
+  <div class="stats-box">
+    <div class="stats-title">📊 Estadísticas</div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-num" id="st-ganadas">0</div><div class="stat-label">Partidas ganadas</div></div>
+      <div class="stat-card"><div class="stat-num" id="st-perdidas">0</div><div class="stat-label">Partidas perdidas</div></div>
+      <div class="stat-card"><div class="stat-num" id="st-trucos">0</div><div class="stat-label">Trucos pegados</div></div>
+      <div class="stat-card"><div class="stat-num" id="st-envidos">0</div><div class="stat-label">Envidos ganados</div></div>
+      <div class="stat-card"><div class="stat-num" id="st-flores">0</div><div class="stat-label">Flores cantadas</div></div>
+      <div class="stat-card"><div class="stat-num" id="st-reservadas">0</div><div class="stat-label">Flores reservadas</div></div>
+    </div>
+    <button class="btn btn-gold" id="stats-close" style="width:100%;padding:9px">Cerrar</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   FRASES DE LA IA
+   ============================================================ */
+const frasesTruco       = ["🔥 ¡Truco Maleta e Peo!!", "🔥 ¡Truco Mal Bañao!", "🔥 ¡Truco Soplete Pipe!"];
+const frasesRetruco     = ["💢 ¡Retruco Maleta e Peo!!", "💢 ¡Retruco Mal Bañao!", "💢 ¡Retruco Soplete Pipe!"];
+const frasesValeNueve   = ["💀 ¡Vale Nueve Maleta e Peo!!", "💀 ¡Vale Nueve Mal Bañao!", "💀 ¡Vale Nueve Soplete Pipe!"];
+const frasesValeJuego   = ["🏆 ¡VALE JUEGO! ¡Maleta e Peo!!", "🏆 ¡VALE JUEGO! ¡Mal Bañao!", "🏆 ¡VALE JUEGO! ¡Soplete Pipe!"];
+const frasesEnvido      = ["💬 ¡Envido Maleta e Peo!!", "💬 ¡Envido Mal Bañao!", "💬 ¡Envido Soplete Pipe!"];
+const frasesFaltaEnvido = ["⚡ ¡FALTA ENVIDO Maleta e Peo!!", "⚡ ¡FALTA ENVIDO Mal Bañao!", "⚡ ¡FALTA ENVIDO Soplete Pipe!"];
+const frasesFlor        = ["🌸 ¡Flor Maleta e Peo!!", "🌸 ¡Flor Mal Bañao!", "🌸 ¡Flor Soplete Pipe!"];
+const frasesFlorRes     = ["🌸✨ ¡FLOR RESERVADA Maleta e Peo!!", "🌸✨ ¡FLOR RESERVADA Mal Bañao!", "🌸✨ ¡FLOR RESERVADA Soplete Pipe!"];
+const frasesVictoriaIA  = ["😈 ¡Te Gané Maleta e Peo!", "😈 ¡Te Gané Mal Bañao!", "😈 Sigue practicando, Soplete e Pipe..."];
+const frasesRendicion   = ["😭 ¡Me rindo, ganaste!", "😭 ¡No la tengo, punto pa' ti!", "😭 ¡Me achanto, te ganaste el punto!", "😭 ¡Buena esa, no puedo seguir!", "😭 ¡Te regalo el punto, no me la juevo!"];
+
+function rnd(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+/* ============================================================
+   GENERADOR DE CARTAS SVG (baraja española realista)
+   ============================================================ */
+/* ============================================================
+   CARTAS REALISTAS — BARAJA ESPAÑOLA (estilo Fournier)
+   Globales: crearCartaRealista(valor, palo), dorsoSVG
+   valor interno: 1-7, 10=Rey, 11=Caballo, 12=Sota
+   ============================================================ */
+const _CX_COL = {
+  oros:    {ink:'#9a6208', bg:'#f0d060', bg2:'#c9a22a', cloth:'#2f5fb0', cloth2:'#1d3f80', trim:'#e8c34a', horse:'#c79a5e', name:'OROS'},
+  copas:   {ink:'#b3261e', bg:'#dd6a58', bg2:'#a8402f', cloth:'#f6f0e2', cloth2:'#d9cfb6', trim:'#b3261e', horse:'#f3eee2', name:'COPAS'},
+  espadas: {ink:'#1f3f7a', bg:'#8db0d4', bg2:'#5f84ae', cloth:'#2a509a', cloth2:'#7b8aa0', trim:'#e0e0e6', horse:'#8d939c', name:'ESPADAS'},
+  bastos:  {ink:'#2c6a28', bg:'#98c472', bg2:'#6a9a46', cloth:'#80502a', cloth2:'#3f7d2f', trim:'#e0c060', horse:'#7d4c26', name:'BASTOS'}
+};
+const _CX_DK = '#2a1608';
+const _CX_SKIN = '#f1c796';
+
+function _cxDefs(){
+  return `<defs>
+  <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf3da"/><stop offset=".55" stop-color="#f4e7c3"/><stop offset="1" stop-color="#e7d4a6"/></linearGradient>
+  <radialGradient id="vig" cx=".5" cy=".5" r=".78"><stop offset=".62" stop-color="#8a5a1a" stop-opacity="0"/><stop offset="1" stop-color="#6a4210" stop-opacity=".38"/></radialGradient>
+  <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .24  0 0 0 0 .1  0 0 0 .6 -.2"/></filter>
+  <radialGradient id="goldR" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#fff3a0"/><stop offset=".4" stop-color="#f5c53a"/><stop offset=".8" stop-color="#c58a0c"/><stop offset="1" stop-color="#7a4f00"/></radialGradient>
+  <linearGradient id="goldL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a0"/><stop offset=".45" stop-color="#e8b52e"/><stop offset="1" stop-color="#9a6400"/></linearGradient>
+  <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d9aa8"/><stop offset=".4" stop-color="#f2f7fc"/><stop offset=".6" stop-color="#c3ced9"/><stop offset="1" stop-color="#6b7886"/></linearGradient>
+  <linearGradient id="cupred" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e2493c"/><stop offset=".45" stop-color="#c0271d"/><stop offset="1" stop-color="#7a120c"/></linearGradient>
+  <linearGradient id="wood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9fbe4a"/><stop offset=".4" stop-color="#6f9a2e"/><stop offset="1" stop-color="#34591a"/></linearGradient>
+  <linearGradient id="woodB" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e2bd74"/><stop offset=".4" stop-color="#b6823f"/><stop offset="1" stop-color="#5e3c18"/></linearGradient>
+  <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fcf5a"/><stop offset="1" stop-color="#2f7a2a"/></linearGradient>
+  </defs>`;
+}
+
+/* ---------- SÍMBOLOS (centrados en 0,0; alto nominal ≈ 100) ---------- */
+function _cxSymOros(){
+  let pearls='';
+  for(let i=0;i<22;i++){ const a=i/22*Math.PI*2; pearls+=`<circle cx="${(41.5*Math.cos(a)).toFixed(1)}" cy="${(41.5*Math.sin(a)).toFixed(1)}" r="2.3" fill="#fff3b0" stroke="#7a4f00" stroke-width=".7"/>`; }
+  let pet='';
+  for(let i=0;i<10;i++){ pet+=`<ellipse cx="0" cy="-19" rx="6" ry="11" transform="rotate(${i*36})" fill="#f7d35a" stroke="#7a4f00" stroke-width="1.3"/>`; }
+  return `<circle r="47.5" fill="#6b4300"/>
+  <circle r="45.5" fill="url(#goldR)" stroke="#6b4300" stroke-width="1.5"/>
+  ${pearls}
+  <circle r="37" fill="none" stroke="#7a4f00" stroke-width="2"/>
+  <circle r="34" fill="url(#goldL)" stroke="#7a4f00" stroke-width="1.5"/>
+  ${pet}
+  <circle r="10" fill="url(#goldR)" stroke="#6b4300" stroke-width="1.8"/>
+  <circle r="4" fill="#c58a0c" stroke="#6b4300" stroke-width="1"/>
+  <ellipse cx="-14" cy="-26" rx="16" ry="7" transform="rotate(-35 -14 -26)" fill="#fff" opacity=".32"/>`;
+}
+function _cxSymCopas(){
+  return `<path d="M-28,48 C-28,38 -13,34 -6,33 L6,33 C13,34 28,38 28,48 Z" fill="url(#goldL)" stroke="#4a2e00" stroke-width="2.4" stroke-linejoin="round"/>
+  <rect x="-5.5" y="8" width="11" height="27" fill="url(#goldL)" stroke="#4a2e00" stroke-width="2"/>
+  <ellipse cx="0" cy="21" rx="12" ry="6.5" fill="url(#goldL)" stroke="#4a2e00" stroke-width="2"/>
+  <path d="M-35,-44 L35,-44 C37,-16 25,2 8,9 L-8,9 C-25,2 -37,-16 -35,-44 Z" fill="url(#cupred)" stroke="#3e0a06" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M-34,-27 Q0,-16 34,-27" fill="none" stroke="#f2c53a" stroke-width="5"/>
+  <path d="M-34,-27 Q0,-16 34,-27" fill="none" stroke="#4a2e00" stroke-width=".8"/>
+  <circle cx="0" cy="-10" r="5" fill="#ffe066" stroke="#4a2e00" stroke-width="1.2"/>
+  <ellipse cx="0" cy="-44" rx="35" ry="7.5" fill="#8a1a12" stroke="#3e0a06" stroke-width="2.2"/>
+  <ellipse cx="0" cy="-44" rx="30" ry="4.6" fill="#4a0c08"/>
+  <path d="M-26,-34 C-26,-18 -20,-8 -12,-2" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".4"/>`;
+}
+function _cxSymEspadas(){
+  return `<path d="M-12,14 C-26,10 -30,-6 -22,-16 C-16,-10 -12,-2 -12,14Z" fill="url(#leaf)" stroke="#1d4a1a" stroke-width="1.6"/>
+  <path d="M12,14 C26,10 30,-6 22,-16 C16,-10 12,-2 12,14Z" fill="url(#leaf)" stroke="#1d4a1a" stroke-width="1.6"/>
+  <path d="M0,-52 L9,-34 L8,14 L-8,14 L-9,-34 Z" fill="url(#steel)" stroke="#2f3a46" stroke-width="2.2" stroke-linejoin="round"/>
+  <line x1="0" y1="-38" x2="0" y2="10" stroke="#5b6876" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="-4.5" y1="-30" x2="-4.5" y2="8" stroke="#fff" stroke-width="1.4" opacity=".8"/>
+  <path d="M-31,17 C-31,10 -17,12 -9,13 L9,13 C17,12 31,10 31,17 C31,24 18,23 9,21 L-9,21 C-18,23 -31,24 -31,17 Z" fill="url(#goldL)" stroke="#4a2e00" stroke-width="2.2" stroke-linejoin="round"/>
+  <circle cx="-31" cy="17" r="4.2" fill="url(#goldR)" stroke="#4a2e00" stroke-width="1.5"/>
+  <circle cx="31" cy="17" r="4.2" fill="url(#goldR)" stroke="#4a2e00" stroke-width="1.5"/>
+  <rect x="-4.5" y="21" width="9" height="21" rx="2" fill="#7a3a1a" stroke="#2a1608" stroke-width="1.8"/>
+  <line x1="-4.5" y1="27" x2="4.5" y2="27" stroke="#2a1608" stroke-width="1.2"/><line x1="-4.5" y1="33" x2="4.5" y2="33" stroke="#2a1608" stroke-width="1.2"/>
+  <circle cx="0" cy="46" r="6.5" fill="url(#goldR)" stroke="#4a2e00" stroke-width="1.8"/>`;
+}
+function _cxSymBastos(){
+  return `<path d="M-14,-26 C-30,-28 -36,-40 -28,-46 C-22,-38 -17,-32 -14,-26Z" fill="url(#leaf)" stroke="#1d4a1a" stroke-width="1.6"/>
+  <path d="M15,-8 C31,-10 37,-22 29,-28 C23,-20 18,-14 15,-8Z" fill="url(#leaf)" stroke="#1d4a1a" stroke-width="1.6"/>
+  <path d="M-12,-32 L-21,-30 L-20,-22 L-13,-22Z" fill="#a8773a" stroke="#2a1608" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M13,-12 L22,-10 L21,-2 L13,-3Z" fill="#a8773a" stroke="#2a1608" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M-5,50 C-6,36 -7,26 -9,16 C-16,6 -17,-6 -15,-16 C-19,-24 -17,-36 -9,-44 C-5,-51 5,-51 9,-44 C17,-36 19,-24 15,-16 C17,-6 16,6 9,16 C7,26 6,36 5,50 Q0,53 -5,50Z" fill="url(#woodB)" stroke="#2a1608" stroke-width="2.6" stroke-linejoin="round"/>
+  <ellipse cx="-4" cy="-32" rx="5.5" ry="4.2" fill="#8a5a2a" stroke="#2a1608" stroke-width="1.5"/><ellipse cx="-4" cy="-32" rx="2.2" ry="1.6" fill="#d9b162"/>
+  <ellipse cx="5" cy="-10" rx="5" ry="4" fill="#8a5a2a" stroke="#2a1608" stroke-width="1.5"/><ellipse cx="5" cy="-10" rx="2" ry="1.5" fill="#d9b162"/>
+  <ellipse cx="-4" cy="6" rx="4.5" ry="3.5" fill="#8a5a2a" stroke="#2a1608" stroke-width="1.5"/><ellipse cx="-4" cy="6" rx="1.8" ry="1.4" fill="#d9b162"/>
+  <path d="M-11,-40 C-14,-28 -13,-14 -10,-4" fill="none" stroke="#fff3c8" stroke-width="3" stroke-linecap="round" opacity=".5"/>
+  <path d="M-8,28 L8,32 M-8,34 L8,38 M-8,40 L8,44" stroke="#2f6a28" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M-8,28 L8,32 M-8,34 L8,38 M-8,40 L8,44" stroke="#1a3410" stroke-width=".8"/>`;
+}
+function _cxSym(palo){
+  return palo==='oros'||palo==='oros'?_cxSymOros(): palo==='copas'?_cxSymCopas(): palo==='espadas'?_cxSymEspadas(): _cxSymBastos();
+}
+
+/* ---------- FIGURAS ---------- */
+function _cxGround(c){
+  return `<rect x="0" y="0" width="132" height="198" fill="${c.bg}"/>
+  <rect x="0" y="0" width="132" height="198" fill="url(#panelShade)"/>
+  <rect x="0" y="172" width="132" height="26" fill="${c.bg2}"/>
+  <line x1="0" y1="172" x2="132" y2="172" stroke="${_CX_DK}" stroke-width="2"/>`;
+}
+function _cxRey(c,pk){
+  const hair='#4f3118';
+  let ermine='';
+  [[40,96],[52,101],[66,103],[80,101],[92,96],[46,92],[86,92]].forEach(p=>{ ermine+=`<path d="M${p[0]},${p[1]-3} l2,5 l-2,-1 l-2,1 z" fill="#222"/>`; });
+  return `${_cxGround(c)}
+  <path d="M20,60 Q66,40 112,60 L112,172 L20,172 Z" fill="${c.bg2}" opacity=".55" stroke="${_CX_DK}" stroke-width="1.5"/>
+  <path d="M28,98 C34,86 98,86 104,98 L116,172 L16,172 Z" fill="${c.cloth}" stroke="${_CX_DK}" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M48,94 L84,94 L90,172 L42,172 Z" fill="${c.cloth2}" stroke="${_CX_DK}" stroke-width="2"/>
+  <path d="M66,100 L66,172" stroke="${c.trim}" stroke-width="3"/>
+  <path d="M52,110 L80,110 M50,140 L82,140" stroke="${c.trim}" stroke-width="2.2"/>
+  <rect x="44" y="126" width="44" height="8" fill="${c.trim}" stroke="${_CX_DK}" stroke-width="1.8"/>
+  <rect x="60" y="124" width="12" height="12" rx="2" fill="#f5d55a" stroke="${_CX_DK}" stroke-width="1.8"/>
+  <ellipse cx="66" cy="95" rx="39" ry="12" fill="#fbf8f0" stroke="${_CX_DK}" stroke-width="2.4"/>${ermine}
+  <rect x="58" y="78" width="16" height="14" fill="${_CX_SKIN}" stroke="${_CX_DK}" stroke-width="1.8"/>
+  <path d="M50,66 C46,78 50,90 60,94 L72,94 C82,90 86,78 82,66 Z" fill="${hair}" stroke="${_CX_DK}" stroke-width="1.8"/>
+  <ellipse cx="66" cy="66" rx="15" ry="17" fill="${_CX_SKIN}" stroke="${_CX_DK}" stroke-width="2.2"/>
+  <path d="M51,66 C51,92 81,92 81,66 C78,78 70,82 66,82 C62,82 54,78 51,66 Z" fill="${hair}" stroke="${_CX_DK}" stroke-width="1.6"/>
+  <path d="M57,74 Q66,69 75,74 Q66,78 57,74 Z" fill="${hair}" stroke="${_CX_DK}" stroke-width="1"/>
+  <ellipse cx="60" cy="63" rx="2.6" ry="1.8" fill="#fff" stroke="${_CX_DK}" stroke-width=".8"/><ellipse cx="72" cy="63" rx="2.6" ry="1.8" fill="#fff" stroke="${_CX_DK}" stroke-width=".8"/>
+  <circle cx="60.4" cy="63.2" r="1.2" fill="${_CX_DK}"/><circle cx="72.4" cy="63.2" r="1.2" fill="${_CX_DK}"/>
+  <path d="M56,58 L64,57 M68,57 L76,58" stroke="${_CX_DK}" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M66,62 L64,69 L68,69" fill="none" stroke="#b06a3a" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M50,52 L50,38 L58,46 L66,33 L74,46 L82,38 L82,52 Z" fill="${c.trim==='#e0e0e6'?'#f0c93a':'#f0c93a'}" stroke="${_CX_DK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <rect x="49" y="49" width="34" height="8" rx="2" fill="#f0c93a" stroke="${_CX_DK}" stroke-width="2"/>
+  <circle cx="57" cy="53" r="2.6" fill="#e63946" stroke="${_CX_DK}" stroke-width=".8"/><circle cx="66" cy="53" r="2.6" fill="#3a7bd5" stroke="${_CX_DK}" stroke-width=".8"/><circle cx="75" cy="53" r="2.6" fill="#2dc653" stroke="${_CX_DK}" stroke-width=".8"/>
+  <circle cx="66" cy="30" r="3.2" fill="#f0c93a" stroke="${_CX_DK}" stroke-width="1.4"/>
+  <line x1="22" y1="72" x2="22" y2="164" stroke="${_CX_DK}" stroke-width="8" stroke-linecap="round"/><line x1="22" y1="72" x2="22" y2="164" stroke="#f0c93a" stroke-width="4.4" stroke-linecap="round"/>
+  <circle cx="22" cy="66" r="7.5" fill="#f0c93a" stroke="${_CX_DK}" stroke-width="2"/><circle cx="22" cy="66" r="2.8" fill="#e63946"/>
+  <circle cx="23" cy="124" r="7" fill="${_CX_SKIN}" stroke="${_CX_DK}" stroke-width="1.8"/>
+  <g transform="translate(101,120) scale(.5)">${_cxSym(pk)}</g>
+  <circle cx="101" cy="140" r="6.5" fill="${_CX_SKIN}" stroke="${_CX_DK}" stroke-width="1.8"/>`;
+}
+function _cxSota(c,pk){
+  const hair='#4a2a12';
+  return `${_cxGround(c)}
+  <path d="M52,134 L64,134 L64,170 L50,170 Z" fill="${c.cloth}" stroke="${_CX_DK}" stroke-width="2"/>
+  <path d="M68,134 L80,134 L82,170 L68,170 Z" fill="${c.cloth2}" stroke="${_CX_DK}" stroke-width="2"/>
+  <path d="M44,174 Q44,166 58,168 L64,170 L64,176 L44,176 Z" fill="#3a2410" stroke="${_CX_DK}" stroke-width="1.8"/>
+  <path d="M68,170 L82,168 Q92,166 92,174 L92,176 L68,176 Z" fill="#3a2410" stroke="${_CX_DK}" stroke-width="1.8"/>
+  <path d="M44,82 L88,82 L96,142 L36,142 Z" fill="${c.cloth}" stroke="${_CX_DK}" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M66,86 L66,142" stroke="${c.trim}" stroke-width="3"/>
+  <path d="M38,136 L94,136" stroke="${c.trim}" stroke-width="3"/>
+  <rect x="42" y="116" width="48" height="7" fill="${c.trim}" stroke="${_CX_DK}" stroke-width="1.8"/>
+  <rect x="62" y="114" width="10" height="11" rx="2" fill="#f5d55a" stroke="${_CX_DK}" stroke-width="1.6"/>
+  <path d="M30,92 C26,110 30,124 40,126 L46,116 C42,108 42,100 44,92 Z" fill="${c.cloth2}" stroke="${_CX_DK}" stroke-width="2"/>
+  <circle cx="38" cy="128" r="6" fill="${_CX_SKIN}" stroke="${_CX_DK}" stroke-width="1.8"/>
+  <ellipse cx="66" cy="82" rx="17" ry="6" fill="#fbf8f0" stroke="${_CX_DK}" stroke-width="2"/>
+  <path d="M52,52 C46,66 48,80 54,86 L60,70 Z" fill="${hair}" stroke="${_CX_DK}" stroke-width="1.6"/>
+  <path d="M80,52 C86,66 84,80 78,86 L72,70 Z" fill="${hair}" stroke="${_CX_DK}" stroke-width="1.6"/>
+  <ellipse cx="66" cy="62" rx="13" ry="15" fill="${_CX_SKIN}" stroke="${_CX_DK}" stroke-width="2.2"/>
+  <path d="M53,58 C54,46 78,46 79,58 C74,52 58,52 53,58 Z" fill="${hair}"/>
+  <ellipse cx="61" cy="63" rx="2.3" ry="1.7" fill="#fff" stroke="${_CX_DK}" stroke-width=".8"/><ellipse cx="71" cy="63" rx="2.3" ry="1.7" fill="#fff" stroke="${_CX_DK}" stroke-width=".8"/>
+  <circle cx="61.3" cy="63.2" r="1.1" fill="${_CX_DK}"/><circle cx="71.3" cy="63.2" r="1.1" fill="${_CX_DK}"/>
+  <path d="M60,59 L64,58.5 M68,58.5 L72,59" stroke="${_CX_DK}" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M66,63 L65,68 L67.5,68" fill="none" stroke="#b06a3a" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M61,72 Q66,76 71,72" fill="none" stroke="#a24a3a" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M46,54 C42,36 80,26 92,44 C95,54 86,56 83,51 C74,55 56,57 46,54 Z" fill="${c.cloth2}" stroke="${_CX_DK}" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M47,52 C58,58 76,56 84,50" fill="none" stroke="${c.trim}" stroke-width="3.2"/>
+  <path d="M86,40 C106,18 116,40 102,62 C108,44 100,34 90,42 Z" fill="#fbf8f0" stroke="${_CX_DK}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M90,42 C100,40 106,48 102,60" fill="none" stroke="${c.trim}" stroke-width="1.6"/>
+  <path d="M90,90 C98,94 103,104 102,115 L94,117 C94,108 92,102 86,98 Z" fill="${c.cloth}" stroke="${_CX_DK}" stroke-width="2"/>
+  <g transform="translate(99,98) scale(.56)">${_cxSym(pk)}</g>
+  <circle cx="99" cy="118" r="6.2" fill="${_CX_SKIN}" stroke="${_CX_DK}" stroke-width="1.8"/>`;
+}
+function _cxCaballo(c,pk){
+  const hc=c.horse, mane='#2f1c0c', hair='#4a2a12';
+  const darkHorse = (pk==='copas');
+  const mn = darkHorse ? '#9a8a6a' : mane;
+  return `${_cxGround(c)}
+  <path d="M30,126 Q16,134 16,164" fill="none" stroke="${_CX_DK}" stroke-width="12" stroke-linecap="round"/>
+  <path d="M30,126 Q16,134 16,164" fill="none" stroke="${mn}" stroke-width="7.5" stroke-linecap="round"/>
+  <path d="M40,148 L38,168 L40,182" fill="none" stroke="${_CX_DK}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M40,148 L38,168 L40,182" fill="none" stroke="${hc}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M82,148 L90,166 L96,176" fill="none" stroke="${_CX_DK}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M82,148 L90,166 L96,176" fill="none" stroke="${hc}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="58" cy="132" rx="38" ry="20" fill="${hc}" stroke="${_CX_DK}" stroke-width="2.6"/>
+  <ellipse cx="90" cy="112" rx="13" ry="28" transform="rotate(32 90 112)" fill="${hc}" stroke="${_CX_DK}" stroke-width="2.6"/>
+  <ellipse cx="58" cy="132" rx="35" ry="17" fill="${hc}"/>
+  <ellipse cx="112" cy="100" rx="18" ry="8.5" transform="rotate(52 112 100)" fill="${hc}" stroke="${_CX_DK}" stroke-width="2.4"/>
+  <path d="M99,88 L98,76 L106,84 Z" fill="${hc}" stroke="${_CX_DK}" stroke-width="1.8" stroke-linejoin="round"/>
+  <circle cx="110" cy="97" r="2.4" fill="${_CX_DK}"/>
+  <circle cx="122" cy="112" r="1.2" fill="${_CX_DK}"/>
+  <path d="M100,86 C92,90 82,100 76,116 L82,118 C88,106 96,98 104,92 Z" fill="${mn}" stroke="${_CX_DK}" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M104,95 L116,106" stroke="${c.trim==='#e0e0e6'?'#d8d8e0':c.trim}" stroke-width="2.4"/>
+  <path d="M28,148 L34,182" fill="none" stroke="${_CX_DK}" stroke-width="11" stroke-linecap="round"/>
+  <path d="M28,148 L34,182" fill="none" stroke="${hc}" stroke-width="7" stroke-linecap="round"/>
+  <path d="M70,152 L72,170 L70,182" fill="none" stroke="${_CX_DK}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M70,152 L72,170 L70,182" fill="none" stroke="${hc}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M33,182 h10 M65,182 h10 M91,177 h10 M30,182 h8" stroke="#2a1608" stroke-width="5" stroke-linecap="round"/>
+  <path d="M30,114 L84,114 L88,150 Q80,156 74,150 Q68,156 62,150 Q56,156 50,150 Q44,156 38,150 Q32,156 28,150 Z" fill="${c.cloth}" stroke="${_CX_DK}" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M32,124 L86,124" stroke="${c.trim}" stroke-width="3"/>
+  <circle cx="44" cy="136" r="4" fill="${c.trim}" stroke="${_CX_DK}" stroke-width="1.2"/><circle cx="60" cy="136" r="4" fill="${c.trim}" stroke="${_CX_DK}" stroke-width="1.2"/><circle cx="76" cy="136" r="4" fill="${c.trim}" stroke="${_CX_DK}" stroke-width="1.2"/>
+  <path d="M46,114 C46,100 50,92 56,88 L72,88 C76,94 76,104 74,114 Z" fill="${c.cloth2}" stroke="${_CX_DK}" stroke-width="2.4" stroke-linejoin="round"/>
+  <rect x="48" y="104" width="26" height="6" fill="${c.trim}" stroke="${_CX_DK}" stroke-width="1.6"/>
+  <path d="M60,118 L68,142 L66,164" fill="none" stroke="${_CX_DK}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M60,118 L68,142 L66,164" fill="none" stroke="${c.cloth2}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M60,166 h12" stroke="#3a2410" stroke-width="6" stroke-linecap="round"/>
+  <path d="M70,94 C80,92 90,88 98,80" fill="none" stroke="${_CX_DK}" stroke-width="9" stroke-linecap="round"/>
+  <path d="M70,94 C80,92 90,88 98,80" fill="none" stroke="${c.cloth2}" stroke-width="5.4" stroke-linecap="round"/>
+  <g transform="translate(104,58) scale(.6)">${_cxSym(pk)}</g>
+  <circle cx="99" cy="79" r="6" fill="${_CX_SKIN}" stroke="${_CX_DK}" stroke-width="1.8"/>
+  <ellipse cx="60" cy="72" rx="11" ry="12.5" fill="${_CX_SKIN}" stroke="${_CX_DK}" stroke-width="2.2"/>
+  <path d="M49,70 C46,76 48,84 52,86 L54,76 Z" fill="${hair}" stroke="${_CX_DK}" stroke-width="1.4"/>
+  <ellipse cx="64" cy="71" rx="2" ry="1.5" fill="#fff" stroke="${_CX_DK}" stroke-width=".7"/><circle cx="64.4" cy="71.2" r="1" fill="${_CX_DK}"/>
+  <path d="M60,67 L66,66.5" stroke="${_CX_DK}" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M60,78 Q64,81 68,78" fill="none" stroke="#a24a3a" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M48,66 C46,52 74,46 76,62 C70,58 56,60 48,66 Z" fill="${c.cloth}" stroke="${_CX_DK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M48,66 C56,62 70,60 76,63" fill="none" stroke="${c.trim}" stroke-width="3"/>
+  <path d="M72,54 C86,40 92,52 82,66 C86,56 80,50 74,56 Z" fill="#fbf8f0" stroke="${_CX_DK}" stroke-width="1.8" stroke-linejoin="round"/>`;
+}
+
+/* ---------- ELEMENTOS COMUNES ---------- */
+function _cxCornerNum(txt,pk,c){
+  const fs = txt.length>1 ? 27 : 34;
+  return `<text x="24" y="42" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="${fs}" fill="${c.ink}" stroke="#2a1608" stroke-width=".7" paint-order="stroke">${txt}</text>
+  <g transform="translate(24,63) scale(.2)">${_cxSym(pk)}</g>`;
+}
+
+function crearCartaRealista(valor, palo){
+  const c = _CX_COL[palo] || _CX_COL.oros;
+  const sym = `<g id="sym">${_cxSym(palo)}</g>`;
+  const num = valor===10?'12':valor===11?'11':valor===12?'10':String(valor);
+  let body='';
+  const tilt = (palo==='espadas'||palo==='bastos');
+
+  function pip(x,y,s,r){ return `<use href="#sym" transform="translate(${x},${y}) rotate(${r||0}) scale(${s})"/>`; }
+
+  if(valor<=7){
+    const T=(i)=> tilt ? (i%2? 13 : -13) : 0;
+    let pos=[];
+    if(valor===1){
+      // As: símbolo grande + laurel + cinta
+      let leaves='';
+      for(let side=0;side<2;side++){
+        for(let k=0;k<9;k++){
+          const ang=(-52+k*13)*Math.PI/180; // -52..52
+          const R=80;
+          const cx=100+(side?1:-1)*R*Math.cos(ang), cy=148+R*Math.sin(ang);
+          const rot=((side?1:-1)*0)+ (side? ang*180/Math.PI+90 : -ang*180/Math.PI-90+180) ;
+          leaves+=`<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="10" ry="4.2" transform="rotate(${(side? (ang*180/Math.PI+90):(-ang*180/Math.PI+90)).toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})" fill="url(#leaf)" stroke="#1d4a1a" stroke-width="1.2"/>`;
+        }
+      }
+      body = `${leaves}
+      <use href="#sym" transform="translate(100,148) scale(1.4)"/>
+      <path d="M44,240 L154,240 L146,251 L154,262 L44,262 L52,251 Z" fill="#f6ecd2" stroke="#2a1608" stroke-width="2" stroke-linejoin="round"/>
+      <text x="99" y="255.5" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="12" letter-spacing="1.5" fill="${c.ink}">${c.name}</text>`;
+    } else if(valor===2){ pos=[[100,98,.8],[100,204,.8]]; }
+    else if(valor===3){ pos=[[100,84,.62],[100,151,.62],[100,218,.62]]; }
+    else if(valor===4){ pos=[[68,98,.62],[132,98,.62],[68,204,.62],[132,204,.62]]; }
+    else if(valor===5){ pos=[[68,94,.56],[132,94,.56],[100,151,.56],[68,208,.56],[132,208,.56]]; }
+    else if(valor===6){ pos=[[68,86,.54],[132,86,.54],[68,151,.54],[132,151,.54],[68,216,.54],[132,216,.54]]; }
+    else if(valor===7){ pos=[[68,84,.47],[132,84,.47],[100,117,.47],[68,151,.47],[132,151,.47],[68,218,.47],[132,218,.47]]; }
+    if(valor>1){
+      pos.forEach((p,i)=>{ body+=pip(p[0],p[1],p[2],T(i)); });
+    }
+  } else {
+    const fn = valor===10?_cxRey : valor===11?_cxCaballo : _cxSota;
+    body = `<clipPath id="pclip"><rect x="0" y="0" width="132" height="198" rx="4"/></clipPath>
+    <linearGradient id="panelShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient>
+    <g transform="translate(34,52) scale(.97,1)">
+      <g clip-path="url(#pclip)">${fn(c,palo)}</g>
+      <rect x="0" y="0" width="132" height="198" rx="4" fill="none" stroke="#2a1608" stroke-width="3"/>
+      <g transform="translate(16,186) scale(.15)">${_cxSym(palo)}</g>
+    </g>`;
+    body = body.replace('<clipPath','<defs><clipPath').replace('</clipPath>','</clipPath></defs>').replace(/<linearGradient id="panelShade"([\s\S]*?)<\/linearGradient>/, '<defs><linearGradient id="panelShade"$1</linearGradient></defs>');
+  }
+
+  const corner = _cxCornerNum(num,palo,c);
+  return `<svg viewBox="0 0 200 302" xmlns="http://www.w3.org/2000/svg">
+  ${_cxDefs()}
+  <defs>${sym}</defs>
+  <rect x="3" y="3" width="194" height="296" rx="15" fill="url(#paper)" stroke="#3a2a1a" stroke-width="2.4"/>
+  <rect x="3" y="3" width="194" height="296" rx="15" fill="url(#vig)"/>
+  <rect x="3" y="3" width="194" height="296" rx="15" filter="url(#grain)" opacity=".55"/>
+  <rect x="9" y="9" width="182" height="284" rx="10" fill="none" stroke="#7a5a2a" stroke-width="1.2" opacity=".6"/>
+  ${corner}
+  <g transform="rotate(180 100 151)">${corner}</g>
+  ${body}
+  </svg>`;
+}
+
+/* ---------- DORSO ---------- */
+const dorsoSVG = (function(){
+  let star='';
+  for(let i=0;i<8;i++){ star+=`<path d="M0,-30 L6,-12 L-6,-12 Z" transform="rotate(${i*45})" fill="#f2d27a" stroke="#6a4a10" stroke-width="1"/>`; }
+  let dots='';
+  [[26,26],[174,26],[26,276],[174,276]].forEach(p=>{ dots+=`<circle cx="${p[0]}" cy="${p[1]}" r="7" fill="#f2d27a" stroke="#6a4a10" stroke-width="1.2"/><circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="#7a1e2b"/>`; });
+  return `<svg viewBox="0 0 200 302" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="paperB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf3da"/><stop offset="1" stop-color="#e7d4a6"/></linearGradient>
+    <pattern id="lat" x="0" y="0" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="16" height="16" fill="#1c3f7e"/>
+      <path d="M0,0 H16 M0,0 V16" stroke="#3f6cb8" stroke-width="1.6"/>
+      <circle cx="8" cy="8" r="2.2" fill="#f2d27a" opacity=".85"/>
+    </pattern>
+    <radialGradient id="med" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#a8283a"/><stop offset="1" stop-color="#5a0f1c"/></radialGradient>
+    <radialGradient id="vigB" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>
+  </defs>
+  <rect x="3" y="3" width="194" height="296" rx="15" fill="url(#paperB)" stroke="#3a2a1a" stroke-width="2.4"/>
+  <rect x="12" y="12" width="176" height="278" rx="9" fill="url(#lat)" stroke="#f2d27a" stroke-width="3"/>
+  <rect x="12" y="12" width="176" height="278" rx="9" fill="url(#vigB)"/>
+  <rect x="19" y="19" width="162" height="264" rx="6" fill="none" stroke="#f2d27a" stroke-width="1.4"/>
+  ${dots}
+  <ellipse cx="100" cy="151" rx="48" ry="64" fill="url(#med)" stroke="#f2d27a" stroke-width="3.5"/>
+  <ellipse cx="100" cy="151" rx="40" ry="56" fill="none" stroke="#f2d27a" stroke-width="1.2"/>
+  <g transform="translate(100,151)">${star}<circle r="9" fill="#f2d27a" stroke="#6a4a10" stroke-width="1.2"/><circle r="3.6" fill="#7a1e2b"/></g>
+  </svg>`;
+})();
+
+
+const cardCache = new Map();
+function getCardSVG(carta, isBack=false){
+  if(isBack) return dorsoSVG;
+  const key = `${carta.valor}_${carta.palo}`;
+  if(!cardCache.has(key)) cardCache.set(key, crearCartaRealista(carta.valor, carta.palo));
+  return cardCache.get(key);
+}
+
+/* Imágenes de cartas: se crean UNA vez (blob) y luego se pasan a PNG ya rasterizado,
+   así no se vuelve a decodificar/filtrar el SVG cada vez que se redibuja la mesa */
+const _imgURL=new Map(), _imgSVG=new Map();
+function _cardKey(carta,back){ return back?'back':carta.valor+'_'+carta.palo; }
+/* Respaldo: si el visor no acepta la imagen rápida (blob), se usa el SVG incrustado de siempre */
+function _imgFallback(el){
+  const k=el.getAttribute('data-k'), svg=_imgSVG.get(k);
+  el.onerror=null; _imgURL.delete(k);
+  if(svg){ _imgBlobOK=false; el.src='data:image/svg+xml;utf8,'+encodeURIComponent(svg); }
+}
+let _imgBlobOK=true;
+function cardURL(carta,back){
+  const key=_cardKey(carta,back);
+  const svg=getCardSVG(carta,!!back);
+  _imgSVG.set(key,svg);
+  if(!_imgBlobOK)return 'data:image/svg+xml;utf8,'+encodeURIComponent(svg);
+  let u=_imgURL.get(key); if(u)return u;
+  try{ u=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})); }catch(e){ _imgBlobOK=false; return 'data:image/svg+xml;utf8,'+encodeURIComponent(svg); }
+  _imgURL.set(key,u);
+  const im=new Image();
+  im.onload=()=>{ try{
+    const c=document.createElement('canvas'); c.width=240; c.height=363;
+    c.getContext('2d').drawImage(im,0,0,240,363);
+    const t=document.createElement('canvas'); t.width=12; t.height=18;   // chequeo barato: que no esté vacío
+    const tx=t.getContext('2d'); tx.drawImage(c,0,0,12,18);
+    const d=tx.getImageData(0,0,12,18).data; let ok=0;
+    for(let i=3;i<d.length;i+=4){ if(d[i]>200)ok++; }
+    if(ok<100)return;
+    c.toBlob(bl=>{ if(bl&&_imgURL.has(key))_imgURL.set(key,URL.createObjectURL(bl)); },'image/png');
+  }catch(e){} };
+  im.src=u;
+  return u;
+}
+function precalentarCartas(){
+  let lista; try{ lista=crearMazo().map(c=>[c,false]); lista.push([null,true]); }catch(e){ return; }
+  let i=0;
+  (function paso(){ if(i>=lista.length)return; const [c,b]=lista[i++]; try{ cardURL(c,b); }catch(e){} setTimeout(paso,90); })();
+}
+setTimeout(precalentarCartas,300);
+
+/* ============================================================
+   REGLAS + MOTOR DE IA
+   (sin dependencias del DOM: se puede probar en Node)
+   ============================================================ */
+const PALOS = ['espadas','bastos','oros','copas'];
+const VALORES_MAZO = [1,2,3,4,5,6,7,10,11,12];
+const NOMBRES = {1:'As',2:'Dos',3:'Tres',4:'Cuatro',5:'Cinco',6:'Seis',7:'Siete',10:'Rey',11:'Caballo',12:'Sota'};
+const TRUCO_NOMBRES = ['—','Truco','Retruco','Vale Nueve','Vale Juego'];
+const TRUCO_PUNTOS  = [0,3,6,9,0];
+
+function esPerico(c,v){ if(!v)return false; if(v.valor===11)return c.valor===10&&c.palo===v.palo; if(v.valor===12)return c.valor===11&&c.palo===v.palo; return c.valor===11&&c.palo===v.palo; }
+function esPerica(c,v){ if(!v)return false; if(v.valor===11)return c.valor===12&&c.palo===v.palo; if(v.valor===12)return c.valor===10&&c.palo===v.palo; return c.valor===12&&c.palo===v.palo; }
+
+function tieneFlor(mano,v){
+  const palos=mano.map(c=>c.palo);
+  if(palos[0]===palos[1]&&palos[1]===palos[2])return true;
+  const peric=mano.find(c=>esPerico(c,v));
+  const peria=mano.find(c=>esPerica(c,v));
+  const otras=mano.filter(c=>!esPerico(c,v)&&!esPerica(c,v));
+  if(peric&&peria)return true;
+  if(peric&&otras.filter(c=>c.palo===peric.palo).length>=2)return true;
+  if(peria&&otras.filter(c=>c.palo===peria.palo).length>=2)return true;
+  return false;
+}
+function calcFlor(mano,v){ return mano.reduce((s,c)=>{ if(esPerico(c,v))return s+30; if(esPerica(c,v))return s+29; return s+(c.valor>=10?0:c.valor); },0); }
+function esFlorReservada(mano,v){ return !!(mano.find(c=>esPerico(c,v))&&mano.find(c=>esPerica(c,v))); }
+function puntosFlor(mano,v){ return esFlorReservada(mano,v)?6:3; }
+
+function getFuerza(c,v){
+  if(esPerico(c,v))return 15;
+  if(esPerica(c,v))return 14;
+  if(c.valor===1&&c.palo==='espadas')return 13;
+  if(c.valor===1&&c.palo==='bastos')return 12;
+  if(c.valor===7&&c.palo==='espadas')return 11;
+  if(c.valor===7&&c.palo==='oros')return 10;
+  if(c.valor===3)return 9; if(c.valor===2)return 8; if(c.valor===1)return 7;
+  if(c.valor===10)return 6; if(c.valor===11)return 5; if(c.valor===12)return 4;
+  if(c.valor===7)return 3; if(c.valor===6)return 2; if(c.valor===5)return 1; if(c.valor===4)return 0;
+  return -1;
+}
+function fuerzaTotalMano(mano,v){ return mano.reduce((s,c)=>s+getFuerza(c,v),0); }
+
+function getEnvidoVal(c,v){
+  if(esPerico(c,v))return 30; if(esPerica(c,v))return 29;
+  if(c.valor>=10)return 0; return c.valor;
+}
+function calcEnvido(mano,v){
+  let best=0;
+  PALOS.forEach(p=>{ const dp=mano.filter(c=>c.palo===p);
+    if(dp.length>=2){ const vals=dp.map(c=>getEnvidoVal(c,v)).sort((a,b)=>b-a); best=Math.max(best,20+vals[0]+vals[1]); }
+    else if(dp.length===1){ best=Math.max(best,getEnvidoVal(dp[0],v)); }
+  });
+  return best;
+}
+
+function crearMazo(){ const m=[]; PALOS.forEach(p=>VALORES_MAZO.forEach(v=>m.push({valor:v,palo:p}))); return m; }
+function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
+
+/* ------------------------------------------------------------
+   Quién gana la mano según las vueltas jugadas (reglas estándar)
+   res: ['J'|'IA'|'E', ...]   mano: quien es mano en esta mano
+   devuelve 'J' | 'IA' | null (aún sin decidir)
+   ------------------------------------------------------------ */
+function decidirMano(res,mano){
+  let j=0,ia=0;
+  for(let i=0;i<res.length;i++){ if(res[i]==='J')j++; else if(res[i]==='IA')ia++; }
+  if(j>=2)return 'J';
+  if(ia>=2)return 'IA';
+  const n=res.length;
+  if(n===2){
+    const a=res[0], b=res[1];
+    if(a!=='E'&&b==='E')return a;   // ganó la 1ª y empató la 2ª
+    if(a==='E'&&b!=='E')return b;   // empató la 1ª: decide la 2ª
+    return null;                     // 1-1 o doble empate: va la 3ª
+  }
+  if(n===3){
+    if(res[2]!=='E')return res[2];
+    if(res[0]!=='E')return res[0];
+    return mano;                     // todo empatado: gana la mano
+  }
+  return null;
+}
+
+/* ------------------------------------------------------------
+   SOLVER EXACTO (información perfecta). Trabaja con fuerzas (enteros).
+   Devuelve 1 si la IA gana la mano, 0 si la gana el jugador.
+   ------------------------------------------------------------ */
+function sin(arr,i){ const c=arr.slice(); c.splice(i,1); return c; }
+
+function afterRound(aRest,bRest,res,mano,fa,fb){
+  const r=fa>fb?'IA':(fb>fa?'J':'E');
+  const nres=res.concat(r);
+  const d=decidirMano(nres,mano);
+  if(d)return d==='IA'?1:0;
+  return solveRound(aRest,bRest,nres,r==='E'?mano:r,mano);
+}
+function solveRound(a,b,res,leader,mano){
+  if(leader==='IA'){
+    let best=0;
+    for(let i=0;i<a.length;i++){
+      const ar=sin(a,i); let worst=1;
+      for(let j=0;j<b.length;j++){
+        const v=afterRound(ar,sin(b,j),res,mano,a[i],b[j]);
+        if(v<worst){ worst=v; if(!worst)break; }
+      }
+      if(worst>best){ best=worst; if(best)break; }
+    }
+    return best;
+  }
+  let worst=1;
+  for(let j=0;j<b.length;j++){
+    const br=sin(b,j); let best=0;
+    for(let i=0;i<a.length;i++){
+      const v=afterRound(sin(a,i),br,res,mano,a[i],b[j]);
+      if(v>best){ best=v; if(best)break; }
+    }
+    if(best<worst){ worst=best; if(!worst)break; }
+  }
+  return worst;
+}
+/* a: cartas de la IA aún no jugadas (sin la de esta vuelta); b igual.
+   ic/jc: carta ya jugada en esta vuelta por IA / jugador (o null). */
+function valorEstado(a,b,res,mano,ic,jc,leader){
+  if(ic!==null){            // la IA ya tiró: responde el jugador
+    let worst=1;
+    for(let j=0;j<b.length;j++){ const v=afterRound(a,sin(b,j),res,mano,ic,b[j]); if(v<worst){ worst=v; if(!worst)break; } }
+    return worst;
+  }
+  if(jc!==null){            // el jugador ya tiró: responde la IA
+    let best=0;
+    for(let i=0;i<a.length;i++){ const v=afterRound(sin(a,i),b,res,mano,a[i],jc); if(v>best){ best=v; if(best)break; } }
+    return best;
+  }
+  return solveRound(a,b,res,leader,mano);
+}
+function valorCarta(a,b,res,mano,jc,i){
+  const ar=sin(a,i);
+  if(jc!==null)return afterRound(ar,b,res,mano,a[i],jc);
+  return valorEstado(ar,b,res,mano,a[i],null,'IA');
+}
+
+/* ---- Valoración con un rival "natural" (humano razonable, sin ver las cartas de la IA) ----
+   La IA elige lo mejor; el jugador sigue una política típica:
+   - responde con la carta más baja que gana (si no puede ganar, tira la más baja);
+   - sale con la carta del medio en la 1ª vuelta y con su mejor carta después. */
+function polRespuesta(b,ic,res){
+  let bw=-1, low=0;
+  for(let j=0;j<b.length;j++){
+    if(b[j]<b[low])low=j;
+    if(b[j]>ic&&(bw<0||b[j]<b[bw]))bw=j;
+  }
+  if(bw>=0)return bw;
+  if(res.length===0){ for(let j=0;j<b.length;j++)if(b[j]===ic)return j; }
+  return low;
+}
+function polLidera(b,res){
+  const idx=b.map((_,i)=>i).sort((x,y)=>b[x]-b[y]);
+  if(res.length===0)return idx[Math.floor(idx.length/2)];
+  return idx[idx.length-1];
+}
+function afterRoundN(aRest,bRest,res,mano,fa,fb){
+  const r=fa>fb?'IA':(fb>fa?'J':'E');
+  const nres=res.concat(r);
+  const d=decidirMano(nres,mano);
+  if(d)return d==='IA'?1:0;
+  return solveRoundN(aRest,bRest,nres,r==='E'?mano:r,mano);
+}
+function solveRoundN(a,b,res,leader,mano){
+  let best=0;
+  if(leader==='IA'){
+    for(let i=0;i<a.length;i++){
+      const j=polRespuesta(b,a[i],res);
+      const v=afterRoundN(sin(a,i),sin(b,j),res,mano,a[i],b[j]);
+      if(v>best){ best=v; if(best)break; }
+    }
+    return best;
+  }
+  const j=polLidera(b,res), br=sin(b,j);
+  for(let i=0;i<a.length;i++){
+    const v=afterRoundN(sin(a,i),br,res,mano,a[i],b[j]);
+    if(v>best){ best=v; if(best)break; }
+  }
+  return best;
+}
+function valorEstadoN(a,b,res,mano,ic,jc,leader){
+  if(ic!==null){ const j=polRespuesta(b,ic,res); return afterRoundN(a,sin(b,j),res,mano,ic,b[j]); }
+  if(jc!==null){
+    let best=0;
+    for(let i=0;i<a.length;i++){ const v=afterRoundN(sin(a,i),b,res,mano,a[i],jc); if(v>best){ best=v; if(best)break; } }
+    return best;
+  }
+  return solveRoundN(a,b,res,leader,mano);
+}
+function valorCartaN(a,b,res,mano,jc,i){
+  const ar=sin(a,i);
+  if(jc!==null)return afterRoundN(ar,b,res,mano,a[i],jc);
+  return valorEstadoN(ar,b,res,mano,a[i],null,'IA');
+}
+
+/* ------------------------------------------------------------
+   NIVELES
+   ------------------------------------------------------------ */
+const NIVELES = {
+  easy:       {motor:'heur', nombre:'Fácil'},
+  medium:     {motor:'heur', nombre:'Medio'},
+  hard:       {motor:'prob', nombre:'Difícil',  modelo:false, lapse:0.07, farol:0.10, margen:0.05, omni:false, redeals:0},
+  expert:     {motor:'prob', nombre:'Experto',  modelo:true,  lapse:0,    farol:0.16, margen:0.02, omni:false, redeals:0},
+  impossible: {motor:'prob', nombre:'Imposible',modelo:false, lapse:0,    farol:0,    margen:0,    omni:true,  redeals:3}
+};
+const UMBRAL_TRUCO = [0,0.62,0.72,0.80,0.88];   // probabilidad mínima para cantar/subir cada nivel
+
+function combinar(n,k,fn){
+  if(k===0){ fn([]); return; }
+  if(k===1){ for(let i=0;i<n;i++)fn([i]); return; }
+  if(k===2){ for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)fn([i,j]); return; }
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)for(let l=j+1;l<n;l++)fn([i,j,l]);
+}
+
+/* Cartas que la IA no puede descartar (no las ve): mazo - su mano - vira - cartas jugadas por J */
+function poolDesconocidas(){
+  const excl=G.manoIA.concat([G.vira],G.jugadasJ.map(i=>G.manoJ[i]));
+  return crearMazo().filter(c=>!excl.some(e=>e.valor===c.valor&&e.palo===c.palo));
+}
+function manoOcultaJ(){ return G.manoJ.filter((_,i)=>!G.jugadasJ.includes(i)); }
+
+/* Estimación del jugador: ¿cuánto "farolea" cuando canta truco? (aprende de la partida) */
+function blefEstimado(){
+  const m=G.modelo;
+  return Math.min(0.6,Math.max(0.12,(m.perdidos+1)/(m.llamadas+3.5)));
+}
+
+/* Peso de un mundo posible (cartas ocultas del jugador) */
+function pesoMundo(bCards,vw,jPlayed,cfg){
+  if(G.envidoRev&&G.envidoRev.J!=null){            // el envido del jugador se mostró: dato público
+    if(calcEnvido(jPlayed.concat(bCards),G.vira)!==G.envidoRev.J)return 0;
+  }
+  let w=1;
+  if(cfg.modelo&&G.llamadasJ>0){
+    const b=blefEstimado();
+    for(let i=0;i<G.llamadasJ;i++)w*=(vw===0?0.9:b);
+  }
+  return w;
+}
+
+/* ------------------------------------------------------------
+   ANÁLISIS DE LA MANO PARA LA IA
+   Devuelve { p, vs, aPos }
+     p  = probabilidad (0..1) de que la IA gane la mano con juego óptimo
+     vs = (si le toca elegir carta) valor esperado de cada carta disponible
+     aPos = índices (en G.manoIA) de las cartas disponibles
+   Difícil/Experto: promedia sobre TODAS las manos posibles del rival (exacto).
+   Imposible: usa las cartas reales del jugador.
+   ------------------------------------------------------------ */
+function analizarIA(){
+  const cfg=NIVELES[difficulty];
+  const aPos=G.manoIA.map((_,i)=>i).filter(i=>!G.jugadasIA.includes(i));
+  const aRem=aPos.map(i=>getFuerza(G.manoIA[i],G.vira));
+  const r=G.ronda;
+  const jc=G.jugadasJ.length>r?getFuerza(G.manoJ[G.jugadasJ[r]],G.vira):null;
+  const ic=G.jugadasIA.length>r?getFuerza(G.manoIA[G.jugadasIA[r]],G.vira):null;
+  const iaElige=ic===null&&(jc!==null||G.turno==='IA');
+  const k=3-G.jugadasJ.length;
+  const res=G.resultadoRondas, mano=G.mano;
+  const jPlayed=G.jugadasJ.map(i=>G.manoJ[i]);
+
+  let sw=0, sp=0, spN=0;
+  const sv=new Array(aRem.length).fill(0), svN=new Array(aRem.length).fill(0);
+  const evalMundo=(bCards)=>{
+    if(G.envidoRev&&G.envidoRev.J!=null&&!cfg.omni&&calcEnvido(jPlayed.concat(bCards),G.vira)!==G.envidoRev.J)return;
+    const bRem=bCards.map(c=>getFuerza(c,G.vira));
+    let vs=null, vsN=null, vw, vwN;
+    if(iaElige){
+      vs=aRem.map((_,i)=>valorCarta(aRem,bRem,res,mano,jc,i));
+      vsN=aRem.map((_,i)=>valorCartaN(aRem,bRem,res,mano,jc,i));
+      vw=Math.max.apply(null,vs); vwN=Math.max.apply(null,vsN);
+    } else {
+      vw=valorEstado(aRem,bRem,res,mano,ic,jc,G.turno);
+      vwN=valorEstadoN(aRem,bRem,res,mano,ic,jc,G.turno);
+    }
+    const w=cfg.omni?1:pesoMundo(bCards,vw,jPlayed,cfg);
+    if(w<=0)return;
+    sw+=w; sp+=w*vw; spN+=w*vwN;
+    if(vs)for(let i=0;i<vs.length;i++){ sv[i]+=w*vs[i]; svN[i]+=w*vsN[i]; }
+  };
+
+  if(cfg.omni){ evalMundo(manoOcultaJ()); }
+  else {
+    const pool=poolDesconocidas();
+    let tot=1; for(let q=0;q<k;q++)tot=tot*(pool.length-q)/(q+1);
+    const known=G.envidoRev&&G.envidoRev.J!=null;
+    const stride=(!known&&tot>2400)?Math.ceil(tot/2400):1;   // muestreo uniforme: 7140 manos → ~2380
+    let cnt=0;
+    combinar(pool.length,k,idx=>{ if(stride>1&&(cnt++%stride))return; evalMundo(idx.map(i=>pool[i])); });
+  }
+  if(sw<=0)return {p:0.5,vs:aRem.map(()=>0.5),vsN:aRem.map(()=>0.5),aPos};
+  const vsAvg=sv.map(x=>x/sw), vsNAvg=svN.map(x=>x/sw);
+  // p = mezcla del peor caso (rival que ve todo) y del rival humano típico
+  const pMM=iaElige?Math.max.apply(null,vsAvg):sp/sw;
+  const pN =iaElige?Math.max.apply(null,vsNAvg):spN/sw;
+  const p=cfg.omni?pMM:0.5*pMM+0.5*pN;
+  return {p,pMM,pN,vs:iaElige?vsAvg:null,vsN:iaElige?vsNAvg:null,aPos};
+}
+
+/* Probabilidad de que el envido de la IA le gane al del jugador (empate: gana la mano) */
+function probEnvidoIA(conLlamada){
+  const cfg=NIVELES[difficulty];
+  const eIA=calcEnvido(G.manoIA,G.vira);
+  const jPlayed=G.jugadasJ.map(i=>G.manoJ[i]);
+  const k=3-jPlayed.length;
+  let sw=0, sp=0;
+  const ev=(cards)=>{
+    const eJ=calcEnvido(jPlayed.concat(cards),G.vira);
+    let w=1;
+    if(conLlamada&&cfg.modelo){ w=eJ>=27?1:eJ>=24?0.75:eJ>=21?0.45:eJ>=18?0.2:0.1; }
+    const gana=eIA>eJ||(eIA===eJ&&G.mano==='IA');
+    sw+=w; if(gana)sp+=w;
+  };
+  if(cfg.omni){ ev(manoOcultaJ()); }
+  else { const pool=poolDesconocidas(); combinar(pool.length,k,idx=>ev(idx.map(i=>pool[i]))); }
+  return sw>0?sp/sw:0.5;
+}
+
+/* ------------------------------------------------------------
+   DECISIONES DE APUESTA (motor probabilístico)
+   ------------------------------------------------------------ */
+function iaDebeCantarTruco(p,nv){
+  const cfg=NIVELES[difficulty];
+  let thr=UMBRAL_TRUCO[nv];
+  if(G.scoreIA<G.scoreJ-6)thr-=0.04;
+  if(G.scoreIA>G.scoreJ+6)thr+=0.03;
+  if(p>=thr)return true;
+  if(cfg.farol>0&&p>=0.28&&Math.random()<cfg.farol*(nv===1?1:nv===2?0.5:0.2))return true;
+  return false;
+}
+
+/* Respuesta a un truco cantado por el jugador (o a su subida) en nivel nv */
+function iaRespuestaTrucoProb(p,nv){
+  const cfg=NIVELES[difficulty];
+  if(nv<4&&p>=UMBRAL_TRUCO[nv+1]+0.02)return 'subir';
+  if(nv<3&&cfg.farol>0&&p>=0.3&&p<0.5&&Math.random()<cfg.farol*0.5)return 'subir';
+  const g=nv===4?Math.max(1,puntosMeta-G.scoreIA):TRUCO_PUNTOS[nv];
+  const l=nv===4?Math.max(1,puntosMeta-G.scoreJ):TRUCO_PUNTOS[nv];
+  const rech=nv<=1?1:TRUCO_PUNTOS[nv-1];
+  const pMin=(l-rech)/(g+l)+cfg.margen;
+  return p>pMin?'quiero':'no';
+}
+
+function iaEnvidoLlamar(){
+  const cfg=NIVELES[difficulty];
+  const p=probEnvidoIA(false);
+  const faltaPts=Math.max(1,puntosMeta-Math.max(G.scoreJ,G.scoreIA));
+  if((p>=0.88&&faltaPts>=3)||(p>=0.72&&faltaPts<=6&&faltaPts>=2))return 3;
+  if(p>=0.52)return 1;
+  if(cfg.farol>0&&p>=0.30&&Math.random()<cfg.farol*0.6)return 1;
+  return 0;
+}
+function iaEnvidoResponder(nivel){
+  const cfg=NIVELES[difficulty];
+  const p=probEnvidoIA(true);
+  const faltaPts=Math.max(1,puntosMeta-Math.max(G.scoreJ,G.scoreIA));
+  const pts=nivel===3?faltaPts:2;
+  const rech=1;
+  const pMin=0.5-rech/(2*pts)+cfg.margen*0.5;
+  return p>pMin;
+}
+
+/* Elección de carta de la IA (motor probabilístico) */
+function iaElegirCartaProb(an){
+  const cfg=NIVELES[difficulty];
+  const disp=an.aPos;
+  if(cfg.lapse>0&&Math.random()<cfg.lapse)return disp[Math.floor(Math.random()*disp.length)];
+  const best=Math.max.apply(null,an.vs);
+  let cand=[];
+  an.vs.forEach((v,i)=>{ if(v>=best-0.015)cand.push(i); });
+  if(cand.length>1){                       // desempate: mejor contra un humano típico
+    const bn=Math.max.apply(null,cand.map(i=>an.vsN[i]));
+    cand=cand.filter(i=>an.vsN[i]>=bn-0.015);
+  }
+  if(cand.length>1){                       // y luego: guardar las cartas fuertes
+    cand.sort((x,y)=>getFuerza(G.manoIA[disp[x]],G.vira)-getFuerza(G.manoIA[disp[y]],G.vira));
+    if(!cfg.omni&&Math.random()>0.75)return disp[cand[Math.floor(Math.random()*cand.length)]];
+  }
+  return disp[cand[0]];
+}
+
+/* ------------------------------------------------------------
+   Reparto (Imposible reparte con ventaja: mejor de N repartos)
+   ------------------------------------------------------------ */
+function evalReparto(d){
+  const sa=d.mia.map(c=>getFuerza(c,d.vira)), sb=d.mj.map(c=>getFuerza(c,d.vira));
+  const v=valorEstado(sa,sb,[],G.mano,null,null,G.mano);
+  const eI=calcEnvido(d.mia,d.vira), eJ=calcEnvido(d.mj,d.vira);
+  let s=v*2;
+  if(eI>eJ||(eI===eJ&&G.mano==='IA'))s+=1;
+  const fI=tieneFlor(d.mia,d.vira), fJ=tieneFlor(d.mj,d.vira);
+  if(fI&&!fJ)s+=1; else if(!fI&&fJ)s-=1.5;
+  return s+Math.random()*0.1;
+}
+function repartir(){
+  const cfg=NIVELES[difficulty]||NIVELES.medium;
+  const n=1+(cfg.redeals||0);
+  let mejor=null, mejorS=-1e9;
+  for(let t=0;t<n;t++){
+    const mz=shuffle(crearMazo());
+    const d={mj:mz.slice(0,3),mia:mz.slice(3,6),vira:mz[6]};
+    if(n===1)return d;
+    const s=evalReparto(d);
+    if(s>mejorS){ mejorS=s; mejor=d; }
+  }
+  return mejor;
+}
+
+/* Estado */
+let G = {
+  scoreJ:0, scoreIA:0,
+  manoJ:[], manoIA:[], vira:null,
+  jugadasJ:[], jugadasIA:[],
+  turno:'J', ronda:0, resultadoRondas:[], manoGanada:false, revelar:false,
+  mano:'J', proxMano:'J',
+  trucoEstado:'libre', trucoNivel:0, trucoRespondiendo:false, trucoCantante:null, trucoProximoCantante:null,
+  trucoPendIA:false, trucoPendJ:false, ultimaFrase:'',
+  envidoEstado:'libre', envidoNivel:0, envidoRespondiendo:false, envidoJugado:false, envidoRev:null,
+  florEstado:'libre', florJugado:false, florRespondiendo:false,
+  llamadasJ:0, modelo:{llamadas:0,perdidos:0}, anCache:null,
+  cartaSel:-1, bloqueado:false, epoca:0,
+  cartasJugadas:[]
+};
+
+let difficulty='medium', soundEnabled=true, puntosMeta=24;
+const STATS={ganadas:0,perdidas:0,trucos:0,envidos:0,flores:0,reservadas:0};
+
+/* ══════════════════════════════════════════════════════════════
+   MOTOR DE AUDIO — MÚSICA CRIOLLA VENEZOLANA + EFECTOS
+   ══════════════════════════════════════════════════════════════ */
+let audioCtx = null;
+let musicGain = null;
+let sfxGain = null;
+let musicPlaying = false;
+let musicVolume = 0.18;
+let sfxVolume = 0.55;
+
+function getAudioCtx(){
+  if(!audioCtx){
+    audioCtx = new(window.AudioContext||window.webkitAudioContext)();
+    musicGain = audioCtx.createGain();
+    musicGain.gain.value = musicVolume;
+    musicGain.connect(audioCtx.destination);
+    sfxGain = audioCtx.createGain();
+    sfxGain.gain.value = sfxVolume;
+    sfxGain.connect(audioCtx.destination);
+  }
+  if(audioCtx.state==='suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+/* ── MÚSICA: JOROPO EN LA MENOR (6/8) ──────────────────────────
+   Reloj con "lookahead": las notas se programan por adelantado con
+   precisión de audio, y los timbres (cuerda pulsada) se pre-renderizan
+   una sola vez, así no se traba ni se desordena. */
+const MUS_ACORDES={
+  Am:{r:45,f:52,s:[57,60,64]},
+  E7:{r:40,f:47,s:[56,59,62]},
+  Dm:{r:50,f:45,s:[57,62,65]}
+};
+/* [acorde, melodía [[nota MIDI|null, duración en corcheas]...]] — cada compás = 6 corcheas */
+const MUS_COMPASES=[
+  ['Am',[[69,1],[72,1],[76,1],[81,2],[76,1]]],
+  ['Am',[[76,1],[74,1],[72,1],[69,3]]],
+  ['E7',[[68,1],[71,1],[74,1],[76,2],[74,1]]],
+  ['E7',[[71,2],[68,1],[64,3]]],
+  ['Dm',[[74,1],[77,1],[81,1],[77,2],[74,1]]],
+  ['Am',[[72,1],[76,1],[81,1],[76,2],[72,1]]],
+  ['E7',[[71,1],[74,1],[76,1],[74,1],[71,1],[68,1]]],
+  ['Am',[[69,4],[null,2]]],
+  ['Am',[[81,1],[79,1],[76,1],[72,1],[76,1],[81,1]]],
+  ['Am',[[79,1],[76,1],[72,1],[69,3]]],
+  ['E7',[[80,1],[83,1],[80,1],[76,1],[74,1],[71,1]]],
+  ['E7',[[68,2],[71,2],[74,2]]],
+  ['Dm',[[77,1],[74,1],[77,1],[81,1],[77,1],[74,1]]],
+  ['Am',[[76,1],[72,1],[69,1],[72,1],[76,1],[81,1]]],
+  ['E7',[[80,1],[76,1],[74,1],[71,1],[74,1],[76,1]]],
+  ['Am',[[69,5],[null,1]]]
+];
+/* línea de tiempo plana: un evento por corchea */
+const MUS_PASOS=(()=>{
+  const pasos=[];
+  MUS_COMPASES.forEach(([ac,mel])=>{
+    const c=MUS_ACORDES[ac], bar=[];
+    for(let i=0;i<6;i++)bar.push({mel:null,bajo:null,rasg:null,acc:i===0?1:(i===3?0.7:0.45)});
+    let pos=0;
+    mel.forEach(([nota,dur])=>{ if(nota!==null)bar[pos].mel={nota,dur}; pos+=dur; });
+    bar[0].bajo=c.r; bar[3].bajo=c.f;
+    bar[2].rasg=c.s; bar[5].rasg=c.s;
+    bar.forEach(p=>pasos.push(p));
+  });
+  return pasos;
+})();
+
+const MUS={corchea:0.165, paso:0, proximo:0, timer:null, buf:{}, salida:null, bus:null, ruido:null};
+
+function musFreq(m){ return 440*Math.pow(2,(m-69)/12); }
+
+/* Cuerda pulsada (Karplus-Strong) pre-renderizada; se afina con playbackRate */
+function musBuffer(ctx,midi,tipo){
+  const k=tipo+midi;
+  if(MUS.buf[k])return MUS.buf[k];
+  const sr=ctx.sampleRate, freq=musFreq(midi);
+  const dur=tipo==='b'?1.3:(tipo==='s'?0.7:1.1);
+  const decay=tipo==='b'?0.9965:(tipo==='s'?0.992:0.9955);
+  const N=Math.max(2,Math.round(sr/freq));
+  const n=Math.floor(sr*dur);
+  const buf=ctx.createBuffer(1,n,sr), d=buf.getChannelData(0);
+  const ring=new Float32Array(N);
+  let prev=0;
+  for(let i=0;i<N;i++){ prev=prev*0.55+(Math.random()*2-1)*0.45; ring[i]=prev; }   // ruido suavizado = ataque redondo
+  let idx=0, pico=0;
+  for(let i=0;i<n;i++){
+    const nx=idx+1===N?0:idx+1, v=ring[idx];
+    d[i]=v; if(Math.abs(v)>pico)pico=Math.abs(v);
+    ring[idx]=decay*0.5*(v+ring[nx]);
+    idx=nx;
+  }
+  const g=pico>0?0.9/pico:1;
+  for(let i=0;i<n;i++)d[i]*=g;
+  const f=Math.floor(sr*0.04);
+  for(let i=0;i<f;i++)d[n-1-i]*=i/f;
+  buf._rate=freq/(sr/N);
+  MUS.buf[k]=buf;
+  return buf;
+}
+function musNota(ctx,bus,midi,t,dur,vol,tipo){
+  const src=ctx.createBufferSource(), buf=musBuffer(ctx,midi,tipo);
+  src.buffer=buf; src.playbackRate.value=buf._rate;
+  const g=ctx.createGain();
+  g.gain.setValueAtTime(vol,t);
+  g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  src.connect(g); g.connect(bus);
+  src.start(t); src.stop(t+dur+0.05);
+}
+function musMaraca(ctx,bus,t,vol){
+  if(!MUS.ruido){
+    const n=Math.floor(ctx.sampleRate*0.06), b=ctx.createBuffer(1,n,ctx.sampleRate), d=b.getChannelData(0);
+    for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(n*0.28));
+    MUS.ruido=b;
+  }
+  const src=ctx.createBufferSource(); src.buffer=MUS.ruido;
+  const hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=5500;
+  const g=ctx.createGain(); g.gain.value=vol;
+  src.connect(hp); hp.connect(g); g.connect(bus);
+  src.start(t);
+}
+
+function musProgramar(ctx,p,t){
+  const e=MUS.corchea, bus=MUS.bus;
+  if(p.mel)musNota(ctx,bus.lead,p.mel.nota,t,Math.min(1.0,p.mel.dur*e+0.35),0.55,'m');
+  if(p.bajo)musNota(ctx,bus.bajo,p.bajo,t,0.9,0.6,'b');
+  if(p.rasg)p.rasg.forEach((m,i)=>musNota(ctx,bus.lead,m,t+i*0.014,0.28,0.16,'s'));
+  musMaraca(ctx,bus.perc,t,0.07+0.08*p.acc);
+}
+function musReloj(){
+  if(!musicPlaying||!soundEnabled)return;
+  const ctx=getAudioCtx();
+  while(MUS.proximo<ctx.currentTime+1.2){            // programa ~1.2 s por adelantado
+    musProgramar(ctx,MUS_PASOS[MUS.paso%MUS_PASOS.length],MUS.proximo);
+    MUS.paso++; MUS.proximo+=MUS.corchea;
+  }
+  MUS.timer=setTimeout(musReloj,100);
+}
+function startMusic(){
+  if(musicPlaying)return;
+  const ctx=getAudioCtx();
+  musicPlaying=true;
+  // buses: melodía (filtro cálido) + bajo + percusión → compresor suave → volumen de música
+  const comp=ctx.createDynamicsCompressor();
+  comp.threshold.value=-20; comp.ratio.value=3; comp.attack.value=0.01; comp.release.value=0.2;
+  comp.connect(musicGain);
+  const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=4200; lp.connect(comp);
+  const lead=ctx.createGain(), bajo=ctx.createGain(), perc=ctx.createGain();
+  lead.gain.value=1; bajo.gain.value=0.9; perc.gain.value=0.8;
+  lead.connect(lp); bajo.connect(comp); perc.connect(comp);
+  MUS.bus={lead,bajo,perc}; MUS.salida=comp;
+  MUS.paso=0; MUS.proximo=ctx.currentTime+0.12;
+  musReloj();
+}
+function stopMusic(){
+  musicPlaying=false;
+  if(MUS.timer)clearTimeout(MUS.timer);
+  MUS.timer=null;
+  if(MUS.salida){ try{MUS.salida.disconnect();}catch(e){} MUS.salida=null; }   // silencia lo ya programado
+}
+function toggleMusic(){
+  if(musicPlaying){ stopMusic(); }
+  else { getAudioCtx(); startMusic(); }
+  updateMusicBtn();
+}
+function updateMusicBtn(){
+  const btn=$('music-btn');
+  if(btn) btn.textContent=musicPlaying?'🎵':'🔇';
+}
+
+/* ── EFECTOS DE SONIDO RICOS ── */
+function sfx_cardPlay(){
+  if(!soundEnabled)return;
+  const ctx=getAudioCtx();
+  const now=ctx.currentTime;
+  // Whoosh suave
+  const noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*0.08),ctx.sampleRate);
+  const d=noise.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*0.4;
+  const src=ctx.createBufferSource(); src.buffer=noise;
+  const filt=ctx.createBiquadFilter(); filt.type='bandpass'; filt.frequency.value=3000; filt.Q.value=0.5;
+  const g=ctx.createGain();
+  g.gain.setValueAtTime(0.0,now); g.gain.linearRampToValueAtTime(0.4,now+0.01);
+  g.gain.exponentialRampToValueAtTime(0.001,now+0.08);
+  src.connect(filt); filt.connect(g); g.connect(sfxGain);
+  src.start(now);
+  // Click
+  const osc=ctx.createOscillator(); const g2=ctx.createGain();
+  osc.frequency.value=800; osc.type='sine';
+  osc.connect(g2); g2.connect(sfxGain);
+  g2.gain.setValueAtTime(0.15,now); g2.gain.exponentialRampToValueAtTime(0.001,now+0.06);
+  osc.start(now); osc.stop(now+0.07);
+}
+
+function sfx_shuffle(){
+  if(!soundEnabled)return;
+  const ctx=getAudioCtx();
+  const now=ctx.currentTime;
+  for(let i=0;i<8;i++){
+    const t=now+i*0.05;
+    const buf=ctx.createBuffer(1,Math.floor(ctx.sampleRate*0.04),ctx.sampleRate);
+    const d=buf.getChannelData(0);
+    for(let j=0;j<d.length;j++) d[j]=(Math.random()*2-1)*0.35;
+    const src=ctx.createBufferSource(); src.buffer=buf;
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(0.2,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.04);
+    const filt=ctx.createBiquadFilter(); filt.type='highpass'; filt.frequency.value=2000;
+    src.connect(filt); filt.connect(g); g.connect(sfxGain); src.start(t);
+  }
+}
+
+function sfx_win(){
+  if(!soundEnabled)return;
+  const ctx=getAudioCtx();
+  const now=ctx.currentTime;
+  const notes=[523.25,659.25,784.00,1046.5];
+  notes.forEach((f,i)=>{
+    const osc=ctx.createOscillator(); const g=ctx.createGain();
+    osc.frequency.value=f; osc.type='triangle';
+    osc.connect(g); g.connect(sfxGain);
+    const t=now+i*0.12;
+    g.gain.setValueAtTime(0.28,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.35);
+    osc.start(t); osc.stop(t+0.36);
+  });
+}
+
+function sfx_lose(){
+  if(!soundEnabled)return;
+  const ctx=getAudioCtx();
+  const now=ctx.currentTime;
+  const notes=[440,349.23,293.66,220];
+  notes.forEach((f,i)=>{
+    const osc=ctx.createOscillator(); const g=ctx.createGain();
+    osc.frequency.value=f; osc.type='sawtooth';
+    const filt=ctx.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value=600;
+    osc.connect(filt); filt.connect(g); g.connect(sfxGain);
+    const t=now+i*0.15;
+    g.gain.setValueAtTime(0.2,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.4);
+    osc.start(t); osc.stop(t+0.41);
+  });
+}
+
+function sfx_truco(){
+  if(!soundEnabled)return;
+  const ctx=getAudioCtx();
+  const now=ctx.currentTime;
+  // 3 golpes dramáticos
+  [0,0.18,0.36].forEach((off,i)=>{
+    const osc=ctx.createOscillator(); const g=ctx.createGain();
+    osc.frequency.value=i===2?880:660; osc.type='square';
+    const filt=ctx.createBiquadFilter(); filt.type='bandpass'; filt.frequency.value=1200; filt.Q.value=2;
+    osc.connect(filt); filt.connect(g); g.connect(sfxGain);
+    const t=now+off;
+    g.gain.setValueAtTime(0.25,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.14);
+    osc.start(t); osc.stop(t+0.15);
+  });
+}
+
+function sfx_envido(){
+  if(!soundEnabled)return;
+  const ctx=getAudioCtx();
+  const now=ctx.currentTime;
+  [523.25,587.33,659.25].forEach((f,i)=>{
+    const osc=ctx.createOscillator(); const g=ctx.createGain();
+    osc.frequency.value=f; osc.type='sine';
+    osc.connect(g); g.connect(sfxGain);
+    const t=now+i*0.1;
+    g.gain.setValueAtTime(0.2,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.18);
+    osc.start(t); osc.stop(t+0.19);
+  });
+}
+
+function sfx_flor(){
+  if(!soundEnabled)return;
+  const ctx=getAudioCtx();
+  const now=ctx.currentTime;
+  [523.25,659.25,784.00,1046.5,1318.5].forEach((f,i)=>{
+    const osc=ctx.createOscillator(); const g=ctx.createGain();
+    osc.frequency.value=f; osc.type='triangle';
+    osc.connect(g); g.connect(sfxGain);
+    const t=now+i*0.08;
+    g.gain.setValueAtTime(0.22,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.25);
+    osc.start(t); osc.stop(t+0.26);
+  });
+}
+
+function sfx_victoria(){
+  if(!soundEnabled)return;
+  const ctx=getAudioCtx();
+  const now=ctx.currentTime;
+  // Fanfarria triunfal
+  const seq=[[523.25,0],[659.25,0.12],[784.00,0.24],[1046.5,0.36],[784.00,0.55],[1046.5,0.68],[1318.5,0.82]];
+  seq.forEach(([f,t])=>{
+    const osc=ctx.createOscillator(); const g=ctx.createGain();
+    osc.frequency.value=f; osc.type='triangle';
+    osc.connect(g); g.connect(sfxGain);
+    g.gain.setValueAtTime(0.32,now+t); g.gain.exponentialRampToValueAtTime(0.001,now+t+0.25);
+    osc.start(now+t); osc.stop(now+t+0.26);
+  });
+}
+
+function sfx_derrota(){
+  if(!soundEnabled)return;
+  const ctx=getAudioCtx();
+  const now=ctx.currentTime;
+  const seq=[[440,0],[392,0.2],[349.23,0.4],[293.66,0.65],[220,0.95]];
+  seq.forEach(([f,t])=>{
+    const osc=ctx.createOscillator(); const g=ctx.createGain();
+    osc.frequency.value=f; osc.type='sawtooth';
+    const filt=ctx.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value=700;
+    osc.connect(filt); filt.connect(g); g.connect(sfxGain);
+    g.gain.setValueAtTime(0.25,now+t); g.gain.exponentialRampToValueAtTime(0.001,now+t+0.4);
+    osc.start(now+t); osc.stop(now+t+0.41);
+  });
+}
+
+function sfx_roundWin(){
+  if(!soundEnabled)return;
+  const ctx=getAudioCtx();
+  const now=ctx.currentTime;
+  [659.25,784.00].forEach((f,i)=>{
+    const osc=ctx.createOscillator(); const g=ctx.createGain();
+    osc.frequency.value=f; osc.type='triangle';
+    osc.connect(g); g.connect(sfxGain);
+    const t=now+i*0.1;
+    g.gain.setValueAtTime(0.2,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.22);
+    osc.start(t); osc.stop(t+0.23);
+  });
+}
+
+function sfx_roundLose(){
+  if(!soundEnabled)return;
+  const ctx=getAudioCtx();
+  const now=ctx.currentTime;
+  const osc=ctx.createOscillator(); const g=ctx.createGain();
+  osc.frequency.value=349.23; osc.type='sawtooth';
+  osc.connect(g); g.connect(sfxGain);
+  g.gain.setValueAtTime(0.18,now); g.gain.exponentialRampToValueAtTime(0.001,now+0.35);
+  osc.start(now); osc.stop(now+0.36);
+}
+
+function sfx_select(){
+  if(!soundEnabled)return;
+  const ctx=getAudioCtx();
+  const now=ctx.currentTime;
+  const osc=ctx.createOscillator(); const g=ctx.createGain();
+  osc.frequency.value=1046.5; osc.type='sine';
+  osc.connect(g); g.connect(sfxGain);
+  g.gain.setValueAtTime(0.1,now); g.gain.exponentialRampToValueAtTime(0.001,now+0.06);
+  osc.start(now); osc.stop(now+0.07);
+}
+
+// Compatibilidad: reemplaza todos los playBeep() del código original
+function playBeep(freq,duration){
+  if(!soundEnabled)return;
+  try{
+    const ctx=getAudioCtx();
+    const osc=ctx.createOscillator(), gain=ctx.createGain();
+    osc.connect(gain); gain.connect(sfxGain);
+    osc.frequency.value=freq; gain.gain.value=0.12;
+    osc.start(); gain.gain.exponentialRampToValueAtTime(0.00001,ctx.currentTime+duration);
+    osc.stop(ctx.currentTime+duration);
+  }catch(e){}
+}
+
+/* ── HELPERS ── */
+function $(id){ return document.getElementById(id.replace(/^#/,'')); }
+function nombreCarta(c){ if(G.vira&&esPerico(c,G.vira))return '✨ Perico ✨'; if(G.vira&&esPerica(c,G.vira))return '✨ Perica ✨'; return NOMBRES[c.valor]+' de '+c.palo; }
+function registrarCarta(c,j){ G.cartasJugadas.push({valor:c.valor,palo:c.palo,jugador:j}); }
+
+/* ── CHAT BURBUJAS (MEJORA 4) ── */
+const MAX_BUBBLES = 2;
+function addBubble(texto, esIA=true){
+  if(esIA) return;   // los mensajes de la IA ya no se muestran: el canto aparece como notificación sobre su mano
+  const area = $('sys-chat-area');
+  const wrap = document.createElement('div');
+  wrap.className = esIA ? 'ia-bubble' : 'system-bubble';
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar';
+  avatar.textContent = esIA ? '🤖' : '🎴';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble-text';
+  bubble.innerHTML = texto;
+  wrap.appendChild(avatar);
+  wrap.appendChild(bubble);
+  area.appendChild(wrap);
+  // Máximo N burbujas visibles
+  const maxB = esIA ? 1 : MAX_BUBBLES;   // arriba (IA) solo el último mensaje, para que la pantalla no salte
+  while(area.children.length > maxB){ area.removeChild(area.firstChild); }
+}
+
+function clearBubbles(){ const a=$('sys-chat-area'); if(a)a.innerHTML = ''; }
+
+/* Aviso central cuando el jugador canta (truco, envido, flor...) */
+let _toastT=null;
+function mostrarCanto(texto,quien){
+  const t=$('canto-toast'); if(!t)return;
+  t.className='canto-toast'; void t.offsetWidth;                 // reinicia la animación
+  t.textContent=texto; t.className='canto-toast'+(quien==='ia'?' ia':'')+' show';
+  clearTimeout(_toastT); _toastT=setTimeout(()=>t.classList.remove('show'),1900);
+}
+
+/* ── ESTADO BAR ── */
+function setEstado(msg){ $('estado-bar').innerHTML = msg; }
+
+/* ── INDICADOR DE TURNO (MEJORA 1) ── */
+function actualizarIndicadorTurno(){
+  const playerArea = $('player-hand-area');
+  const iaArea = $('ia-hand-area');
+  playerArea.classList.remove('turno-activo');
+  iaArea.classList.remove('turno-ia');
+  if(!G.bloqueado && G.turno==='J' && !G.manoGanada){
+    playerArea.classList.add('turno-activo');
+  } else if(G.turno==='IA' || G.bloqueado){
+    iaArea.classList.add('turno-ia');
+  }
+}
+
+/* ── RENDER ── */
+function renderVira(){
+  if(!G.vira)return;
+  $('vira-card').innerHTML=`<img src="data:image/svg+xml;utf8,${encodeURIComponent(getCardSVG(G.vira,false))}" style="width:100%;height:100%;border-radius:6px">`;
+  const pM={oros:'💰 Oros',copas:'🍷 Copas',espadas:'⚔️ Espadas',bastos:'🏑 Bastos'}[G.vira.palo];
+  $('vira-info').innerHTML=`${NOMBRES[G.vira.valor]} de ${pM}<br><span style="font-size:clamp(.64rem,2.9vw,.8rem);opacity:.85;white-space:nowrap">Perico: Caballo · Perica: Sota</span>`;
+}
+
+function makeCardEl(carta,opts={}){
+  const div=document.createElement('div');
+  div.className='card-wrap';
+  if(opts.playable)div.classList.add('playable');
+  if(opts.selected)div.classList.add('selected');
+  if(opts.played)div.classList.add('played');
+  div.innerHTML=`<img src="${cardURL(carta,opts.back||false)}" data-k="${_cardKey(carta,opts.back||false)}" onerror="_imgFallback(this)" decoding="async" draggable="false" style="width:100%;height:100%;border-radius:7px">`;
+  return div;
+}
+
+
+/* Hueco invisible donde estaba una carta ya jugada (las demás no se mueven) */
+function huecoCarta(){ const d=document.createElement('div'); d.className='card-wrap vacio'; return d; }
+/* Anima la carta recién jugada desde su sitio en la mano hasta el panel central */
+function volarCarta(desde,destino){
+  if(!desde||!destino||!destino.animate)return;
+  const a=desde, b=destino.getBoundingClientRect();
+  const dx=(a.left+a.width/2)-(b.left+b.width/2), dy=(a.top+a.height/2)-(b.top+b.height/2);
+  const sc=a.width/b.width;
+  destino.animate([
+    {transform:`translate(${dx}px,${dy}px) scale(${sc})`,opacity:.9,zIndex:50},
+    {transform:'translate(0,0) scale(1)',opacity:1}
+  ],{duration:420,easing:'cubic-bezier(.2,.8,.25,1)'});
+}
+function rectCarta(contenedor,idx){ const el=$(contenedor).children[idx]; return el?el.getBoundingClientRect():null; }
+
+function renderHands(){
+  const iaH=$('ia-hand'); iaH.innerHTML='';
+  G.manoIA.forEach((c,i)=>{ const played=G.jugadasIA.includes(i); if(played){ iaH.appendChild(huecoCarta()); return; } iaH.appendChild(makeCardEl(c,{back:!G.revelar})); });
+  const pH=$('player-hand'); pH.innerHTML='';
+  const puedeJugar=G.turno==='J'&&!G.bloqueado&&!G.manoGanada;
+  G.manoJ.forEach((c,i)=>{
+    const played=G.jugadasJ.includes(i), selected=G.cartaSel===i;
+    if(played){ pH.appendChild(huecoCarta()); return; }
+    const el=makeCardEl(c,{playable:puedeJugar, selected:selected});
+    if(puedeJugar) el.addEventListener('click',()=>selectCard(i));
+    pH.appendChild(el);
+  });
+  actualizarIndicadorTurno();
+}
+
+function renderBattle(){
+  const rd=$('round-dots'); rd.innerHTML='';
+  for(let r=0;r<3;r++){
+    const d=document.createElement('div'); d.className='round-dot';
+    const res=G.resultadoRondas[r];
+    if(res==='J')d.classList.add('win-j');
+    else if(res==='IA')d.classList.add('win-ia');
+    else if(res==='E')d.classList.add('draw');
+    rd.appendChild(d);
+  }
+  const bJ=$('battle-j'), bIA=$('battle-ia');
+  bJ.innerHTML=''; bIA.innerHTML='';
+  G.jugadasJ.forEach((idx,r)=>{
+    const winner=G.resultadoRondas[r]==='J';
+    const loser=G.resultadoRondas[r]==='IA';
+    const div=document.createElement('div');
+    div.className='mini-card'+(winner?' winner':'')+(loser?' winner-ia':'');
+    div.innerHTML=`<img src="${cardURL(G.manoJ[idx],false)}" data-k="${_cardKey(G.manoJ[idx],false)}" onerror="_imgFallback(this)" decoding="async" style="width:100%;height:100%;border-radius:6px">`;
+    bJ.appendChild(div);
+  });
+  G.jugadasIA.forEach((idx,r)=>{
+    const winner=G.resultadoRondas[r]==='IA';
+    const loser=G.resultadoRondas[r]==='J';
+    const div=document.createElement('div');
+    div.className='mini-card'+(winner?' winner':'')+(loser?' winner-ia':'');
+    div.innerHTML=`<img src="${cardURL(G.manoIA[idx],false)}" data-k="${_cardKey(G.manoIA[idx],false)}" onerror="_imgFallback(this)" decoding="async" style="width:100%;height:100%;border-radius:6px">`;
+    bIA.appendChild(div);
+  });
+}
+
+function renderScore(){
+  const prevJ=parseInt($('score-j').textContent)||0;
+  const prevIA=parseInt($('score-ia').textContent)||0;
+  $('score-j').textContent=G.scoreJ;
+  $('score-ia').textContent=G.scoreIA;
+  if(G.scoreJ>prevJ){ $('score-j').classList.remove('bump'); void $('score-j').offsetWidth; $('score-j').classList.add('bump'); }
+  if(G.scoreIA>prevIA){ $('score-ia').classList.remove('bump'); void $('score-ia').offsetWidth; $('score-ia').classList.add('bump'); }
+  $('bar-j').style.width=Math.min(100,(G.scoreJ/puntosMeta)*100)+'%';
+  $('bar-ia').style.width=Math.min(100,(G.scoreIA/puntosMeta)*100)+'%';
+  $('mg-j').textContent=G.scoreJ>0?(G.scoreJ<=12?G.scoreJ+' malos':(G.scoreJ-12)+' buenos'):'—';
+  $('mg-ia').textContent=G.scoreIA>0?(G.scoreIA<=12?G.scoreIA+' malos':(G.scoreIA-12)+' buenos'):'—';
+}
+
+/* ── BOTONES ── */
+function renderButtons(){
+  const respondiendo=G.trucoRespondiendo||G.envidoRespondiendo||G.florRespondiendo;
+  $('action-btns').style.display=respondiendo?'none':'flex';
+  $('response-panel').style.display=respondiendo?'flex':'none';
+  if(respondiendo){
+    const soloTruco=G.trucoRespondiendo&&!G.envidoRespondiendo&&!G.florRespondiendo;
+    const puedeSubir=soloTruco&&G.trucoNivel<4;
+    $('btn-raise').style.display=puedeSubir?'':'none';
+    if(puedeSubir)$('btn-raise').textContent='⬆ '+TRUCO_NOMBRES[G.trucoNivel+1].toUpperCase();
+    const envPrimero=soloTruco&&G.trucoNivel===1&&G.ronda===0&&G.jugadasJ.length===0&&G.jugadasIA.length===0
+      &&!G.envidoJugado&&G.florEstado==='libre'&&!tieneFlor(G.manoJ,G.vira);
+    $('btn-env-first').style.display=envPrimero?'':'none';
+    $('btn-falta-first').style.display=envPrimero?'':'none';
+  } else {
+    const miTurno=G.turno==='J'&&!G.bloqueado&&!G.manoGanada;
+    const tieneCartaSel=G.cartaSel>=0&&!G.jugadasJ.includes(G.cartaSel);
+    $('btn-play-card').disabled=!miTurno||!tieneCartaSel;
+
+    let puedeTruco=false, textoBoton='🔥 TRUCO';
+    if(miTurno){
+      if(G.trucoNivel===0){ puedeTruco=true; textoBoton='🔥 TRUCO'; }
+      else if(G.trucoEstado==='aceptado'&&G.trucoProximoCantante==='J'&&G.trucoNivel<4){
+        puedeTruco=true; textoBoton='🔥 '+TRUCO_NOMBRES[G.trucoNivel+1].toUpperCase();
+      }
+    }
+    $('btn-truco').disabled=!puedeTruco;
+    $('btn-truco').textContent=textoBoton;
+
+    const flor=G.manoJ.length?tieneFlor(G.manoJ,G.vira):false;
+    const puedeEnvido=miTurno&&!G.envidoJugado&&G.ronda===0&&G.jugadasJ.length===0&&G.trucoNivel===0&&G.florEstado==='libre'&&!flor;
+    $('btn-envido').disabled=!puedeEnvido;
+    $('btn-falta-envido').disabled=!puedeEnvido;
+    const puedeFlor=miTurno&&!G.florJugado&&G.ronda===0&&G.jugadasJ.length===0&&G.florEstado==='libre'&&flor;
+    $('btn-flor').disabled=!puedeFlor;
+  }
+  actualizarIndicadorTurno();
+}
+
+function bloquear(){ G.bloqueado=true; renderHands(); renderButtons(); }
+function desbloquear(){ G.bloqueado=false; renderHands(); renderButtons(); }
+/* Ejecuta fn tras ms, salvo que haya empezado otra mano/partida mientras tanto */
+function tarde(fn,ms){ const e=G.epoca; setTimeout(()=>{ if(e===G.epoca)fn(); },ms); }
+
+/* ── ANÁLISIS EN CACHÉ (la IA no recalcula si nada cambió) ── */
+function analisis(){
+  const k=[G.jugadasJ.join(),G.jugadasIA.join(),G.ronda,G.turno,G.llamadasJ,G.envidoRev?G.envidoRev.J:'-',G.mano,difficulty].join('|');
+  if(G.anCache&&G.anCache.k===k)return G.anCache.v;
+  const v=analizarIA(); G.anCache={k,v}; return v;
+}
+
+/* ── SELECCIÓN Y JUEGO DE CARTA ── */
+function selectCard(i){
+  if(G.bloqueado||G.turno!=='J'||G.manoGanada||G.jugadasJ.includes(i))return;
+  G.cartaSel=G.cartaSel===i?-1:i;
+  renderHands(); renderButtons();
+  if(G.cartaSel!==-1) setEstado(`🎯 <span class="hl">${nombreCarta(G.manoJ[G.cartaSel])}</span> seleccionada — presiona JUGAR CARTA`);
+  else setEstado(`🃏 Selecciona una carta para jugar`);
+}
+
+function playCard(){
+  if(G.bloqueado||G.turno!=='J'||G.cartaSel<0||G.jugadasJ.includes(G.cartaSel)||G.manoGanada)return;
+  const idx=G.cartaSel; G.cartaSel=-1;
+  const desde=rectCarta('player-hand',idx);
+  G.jugadasJ.push(idx);
+  registrarCarta(G.manoJ[idx],'J');
+  G.bloqueado=true;
+  renderHands(); renderBattle(); renderButtons();
+  volarCarta(desde,$('battle-j').lastElementChild);
+  playBeep(440,0.15);
+  setEstado(`🎴 Jugaste <span class="hl">${nombreCarta(G.manoJ[idx])}</span>`);
+  if(G.jugadasIA.length>G.ronda){ tarde(resolverRonda,650); }
+  else { G.turno='IA'; tarde(iaTurno,900); }
+}
+
+/* ── TRUCO (JUGADOR) ── */
+function cantarTruco(){
+  if(G.bloqueado||G.turno!=='J'||G.manoGanada)return;
+  const derecho=G.trucoNivel===0||(G.trucoEstado==='aceptado'&&G.trucoProximoCantante==='J');
+  if(!derecho||G.trucoNivel>=4)return;
+  const nv=G.trucoNivel+1;
+  G.trucoNivel=nv; G.trucoEstado='cantado-J'; G.trucoCantante='J'; G.trucoProximoCantante=null; G.llamadasJ++;
+  playBeep(660,0.2); playBeep(880,0.2);
+  mostrarCanto(`🔥 ¡${TRUCO_NOMBRES[nv].toUpperCase()}!`);
+  setEstado(`🔥 Cantaste <span class="hl">${TRUCO_NOMBRES[nv]}</span> — esperando respuesta...`);
+  bloquear();
+  tarde(iaResponderTruco,1500);
+}
+
+/* El jugador responde a un truco de la IA subiendo la apuesta */
+function subirTruco(){
+  if(!G.trucoRespondiendo||G.trucoNivel>=4)return;
+  const nv=G.trucoNivel+1;
+  G.trucoRespondiendo=false;
+  G.trucoNivel=nv; G.trucoEstado='cantado-J'; G.trucoCantante='J'; G.trucoProximoCantante=null; G.llamadasJ++;
+  playBeep(660,0.2); playBeep(880,0.2);
+  mostrarCanto(`🔥 ¡QUIERO Y ${TRUCO_NOMBRES[nv].toUpperCase()}!`);
+  setEstado(`🔥 ¡Quiero y subes a <span class="hl">${TRUCO_NOMBRES[nv]}</span>! — esperando respuesta...`);
+  bloquear();
+  tarde(iaResponderTruco,1500);
+}
+
+/* ── ENVIDO / FLOR (JUGADOR) ── */
+function cantarEnvido(nivel,primero){
+  if(G.manoGanada||G.envidoJugado||G.ronda!==0||G.jugadasJ.length>0||G.florEstado!=='libre')return;
+  if(!primero&&(G.turno!=='J'||G.bloqueado||G.trucoNivel>0))return;
+  if(tieneFlor(G.manoJ,G.vira))return;
+  if(primero){ if(!G.trucoRespondiendo)return; G.trucoRespondiendo=false; G.trucoPendJ=true; }
+  G.envidoNivel=nivel; G.envidoEstado='cantado-J'; G.envidoJugado=true;
+  playBeep(523,0.15); playBeep(587,0.15);
+  const nombre=nivel===1?'Envido':'Falta Envido';
+  mostrarCanto(`💬 ¡${nombre.toUpperCase()}!`);
+  setEstado(`💬 Cantaste <span class="hl">${nombre}</span>${primero?' (el envido va primero)':''} — esperando respuesta...`);
+  bloquear();
+  tarde(iaResponderEnvido,1500);
+}
+
+function cantarFlor(){
+  if(G.florJugado||G.bloqueado||G.manoGanada||G.turno!=='J'||G.ronda>0||G.jugadasJ.length>0||!tieneFlor(G.manoJ,G.vira))return;
+  G.florEstado='cantado-J'; G.envidoJugado=true; G.florJugado=true;
+  const reservada=esFlorReservada(G.manoJ,G.vira);
+  playBeep(523,0.15); playBeep(659,0.15); playBeep(784,0.15);
+  mostrarCanto(reservada?'🌸✨ ¡FLOR RESERVADA!':'🌸 ¡FLOR!');
+  setEstado(`${reservada?'🌸✨ <span class="hl">¡FLOR RESERVADA!</span>':'🌸 <span class="hl">¡FLOR!</span>'} — esperando respuesta...`);
+  bloquear();
+  tarde(iaResponderFlor,1500);
+}
+
+/* ── RESPUESTAS DEL JUGADOR (Quiero / No quiero) ── */
+function aceptarRespuesta(){
+  if(G.florRespondiendo){ responderFlorJugador(true); return; }
+  if(G.envidoRespondiendo){ G.envidoRespondiendo=false; resolverEnvido(true,'IA'); return; }
+  if(G.trucoRespondiendo){
+    G.trucoEstado='aceptado'; G.trucoRespondiendo=false;
+    G.trucoProximoCantante=G.trucoCantante==='J'?'IA':'J';
+    setEstado(`✅ Aceptaste el ${TRUCO_NOMBRES[G.trucoNivel]}`);
+    continuar();
+  }
+}
+function rechazarRespuesta(){
+  if(G.florRespondiendo){ responderFlorJugador(false); return; }
+  if(G.envidoRespondiendo){ G.envidoRespondiendo=false; resolverEnvido(false,'IA'); return; }
+  if(G.trucoRespondiendo){ G.trucoRespondiendo=false; rechazoTruco('J'); }
+}
+
+/* Alguien se va al mazo: rechaza = quien dijo "no quiero" */
+function rechazoTruco(rechaza){
+  const nv=G.trucoNivel;
+  const pts=nv<=1?1:TRUCO_PUNTOS[nv-1];
+  G.trucoEstado='rechazado'; G.trucoProximoCantante=null; G.manoGanada=true; G.trucoRespondiendo=false;
+  if(rechaza==='J'){
+    G.scoreIA+=pts; addBubble(rnd(frasesVictoriaIA));
+    setEstado(`❌ No quisiste. <span class="hl-r">IA gana ${pts} punto${pts>1?'s':''}</span>`);
+    actualizarModelo('IA');
+  } else {
+    G.scoreJ+=pts; STATS.trucos++; mostrarCanto('❌ '+rnd(frasesNoQuiere),'ia');
+    setEstado(`❌ IA no quiere. <span class="hl">Ganas ${pts} punto${pts>1?'s':''}</span>`);
+  }
+  renderScore(); renderHands(); renderButtons();
+  if(!checkVictoria())tarde(iniciarNuevaMano,1900);
+}
+
+/* El modelo del rival (solo lo usa el nivel Experto) */
+function actualizarModelo(ganador){
+  if(G.llamadasJ>0){ G.modelo.llamadas++; if(ganador==='IA')G.modelo.perdidos++; }
+}
+
+/* ── REANUDAR EL JUEGO TRAS UNA APUESTA ── */
+function continuar(){
+  if(G.manoGanada)return;
+  G.bloqueado=G.turno!=='J';
+  renderHands(); renderButtons();
+  if(G.turno==='IA')tarde(iaTurno,900);
+  else setEstado(`🎯 <span class="hl">Tu turno</span> — elige una carta`);
+}
+function trasResolucion(){
+  if(checkVictoria())return;
+  if(G.trucoPendIA){ G.trucoPendIA=false; tarde(iaResponderTruco,1000); return; }
+  if(G.trucoPendJ){ G.trucoPendJ=false; tarde(()=>mostrarRespuestaTruco(G.ultimaFrase),900); return; }
+  tarde(continuar,900);
+}
+
+/* ============================================================
+   IA — comportamiento
+   ============================================================ */
+const frasesAcepta=["¡Quiero Mal Bañao!","¡Quiero Maleta e Peo!","¡Quiero Soplete Pipe!"];
+const frasesNoQuiere=["¡Agárrate esos puntos!","¡Agárrate esos puntos, Maleta e Peo!","¡Agárrate esos puntos, Soplete Pipe!"];
+const frasesQuiero=["😏 ¡Quiero!","😎 ¡Quiero! A ver qué tienes...","🔥 ¡Quiero, mijo!","😈 ¡Quiero! Te vas a arrepentir"];
+
+function iaTurno(){
+  if(G.manoGanada||G.turno!=='IA'||G.trucoRespondiendo||G.envidoRespondiendo||G.florRespondiendo)return;
+  if(G.ronda===0&&G.jugadasIA.length===0){
+    if(iaCantarFlor())return;
+    if(iaCantarEnvido())return;
+  }
+  if(iaQuiereTruco())return;
+  iaJugarCarta();
+}
+
+/* ── IA: JUGAR CARTA ── */
+function iaJugarCarta(){
+  if(G.manoGanada)return;
+  const disponibles=G.manoIA.map((_,i)=>i).filter(i=>!G.jugadasIA.includes(i));
+  if(!disponibles.length){ resolverRonda(); return; }
+  const cfg=NIVELES[difficulty];
+  const elegido=cfg.motor==='prob'?iaElegirCartaProb(analisis()):heurElegirCarta(disponibles);
+  const desde=rectCarta('ia-hand',elegido);
+  G.jugadasIA.push(elegido);
+  registrarCarta(G.manoIA[elegido],'IA');
+  renderHands(); renderBattle();
+  volarCarta(desde,$('battle-ia').lastElementChild);
+  playBeep(350,0.15);
+  if(G.jugadasJ.length>G.ronda){
+    setEstado(`🤖 IA jugó <span class="hl-r">${nombreCarta(G.manoIA[elegido])}</span>`);
+    G.bloqueado=true; renderButtons();
+    tarde(resolverRonda,800);
+  } else {
+    setEstado(`🤖 IA jugó <span class="hl-r">${nombreCarta(G.manoIA[elegido])}</span> — <span class="hl">¡Tu turno!</span>`);
+    G.turno='J'; desbloquear();
+  }
+}
+
+/* ── IA: TRUCO ── */
+function iaQuiereTruco(){
+  if(G.trucoEstado==='rechazado')return false;
+  const derecho=G.trucoNivel===0||(G.trucoEstado==='aceptado'&&G.trucoProximoCantante==='IA');
+  if(!derecho||G.trucoNivel>=4)return false;
+  const nv=G.trucoNivel+1;
+  const cfg=NIVELES[difficulty];
+  const llama=cfg.motor==='prob'?iaDebeCantarTruco(analisis().p,nv):heurCantarTruco();
+  if(!llama)return false;
+  iaLlamarTruco(nv);
+  return true;
+}
+function iaLlamarTruco(nv){
+  G.trucoNivel=nv; G.trucoEstado='cantado-IA'; G.trucoCantante='IA'; G.trucoProximoCantante=null;
+  playBeep(660,0.2); playBeep(880,0.2);
+  const frase=rnd([frasesTruco,frasesRetruco,frasesValeNueve,frasesValeJuego][nv-1]);
+  addBubble(frase);
+  mostrarRespuestaTruco(frase);
+}
+function mostrarRespuestaTruco(frase){
+  G.ultimaFrase=frase;
+  $('response-title').textContent=`${frase} — ¿Aceptas?`;
+  $('btn-accept').textContent='✔ QUIERO'; $('btn-reject').textContent='✘ NO QUIERO';
+  G.trucoRespondiendo=true; G.bloqueado=true;
+  renderHands(); renderButtons();
+}
+
+/* La IA responde a un truco (o subida) del jugador */
+function iaResponderTruco(){
+  if(G.manoGanada)return;
+  const nv=G.trucoNivel, cfg=NIVELES[difficulty];
+  // "El envido va primero": si tiene buen envido y todavía se puede, lo canta antes de responder
+  if(cfg.motor==='prob'&&nv===1&&G.ronda===0&&G.jugadasIA.length===0&&G.jugadasJ.length===0&&!G.envidoJugado
+     &&G.florEstado==='libre'&&!tieneFlor(G.manoIA,G.vira)&&!tieneFlor(G.manoJ,G.vira)){
+    const p=probEnvidoIA(false);
+    if(p>=0.6){
+      const faltaPts=Math.max(1,puntosMeta-Math.max(G.scoreJ,G.scoreIA));
+      G.trucoPendIA=true;
+      addBubble('💬 ¡El envido va primero!');
+      iaLanzarEnvido(p>=0.88&&faltaPts>=3?3:1);
+      return;
+    }
+  }
+  let dec;
+  if(cfg.motor==='prob')dec=iaRespuestaTrucoProb(analisis().p,nv);
+  else dec=heurRespondeTruco(nv);
+  if(dec==='subir'&&nv<4){
+    const n2=nv+1;
+    G.trucoNivel=n2; G.trucoEstado='cantado-IA'; G.trucoCantante='IA'; G.trucoProximoCantante=null;
+    playBeep(660,0.2); playBeep(880,0.2);
+    const frase=rnd([frasesTruco,frasesRetruco,frasesValeNueve,frasesValeJuego][n2-1]);
+    mostrarRespuestaTruco(frase);
+    $('response-title').textContent='😈 ¡Quiero y te subo! '+frase+' — ¿Aceptas?';
+  } else if(dec==='quiero'||(dec==='subir')){
+    G.trucoEstado='aceptado'; G.trucoProximoCantante=G.trucoCantante==='J'?'IA':'J';
+    mostrarCanto('✅ '+rnd(frasesAcepta),'ia');
+    setEstado(`✅ IA acepta el ${TRUCO_NOMBRES[nv]}`);
+    continuar();
+  } else {
+    rechazoTruco('IA');
+  }
+}
+
+/* ── IA: ENVIDO ── */
+function iaLanzarEnvido(nivel){
+  G.envidoNivel=nivel; G.envidoEstado='cantado-IA'; G.envidoJugado=true;
+  playBeep(523,0.15); playBeep(587,0.15);
+  const frase=nivel===3?rnd(frasesFaltaEnvido):rnd(frasesEnvido);
+  addBubble(frase);
+  $('response-title').textContent=nivel===3?`${frase} — ¿Aceptas?`:`${frase} (2 pts) — ¿Aceptas?`;
+  $('btn-accept').textContent='✔ QUIERO'; $('btn-reject').textContent='✘ NO QUIERO';
+  G.envidoRespondiendo=true; G.bloqueado=true;
+  renderHands(); renderButtons();
+}
+function iaCantarEnvido(){
+  if(G.envidoJugado||G.envidoEstado!=='libre'||G.trucoNivel>0||G.ronda!==0||G.jugadasIA.length>0||G.florEstado!=='libre')return false;
+  if(tieneFlor(G.manoIA,G.vira))return false;
+  const cfg=NIVELES[difficulty];
+  const nivel=cfg.motor==='prob'?iaEnvidoLlamar():heurEnvidoLlamar();
+  if(!nivel)return false;
+  iaLanzarEnvido(nivel);
+  return true;
+}
+function iaResponderEnvido(){
+  if(G.manoGanada)return;
+  if(tieneFlor(G.manoIA,G.vira)){            // la flor anula el envido
+    G.envidoEstado='anulado';
+    addBubble('🌸 ¡Flor! (la flor se canta primero)');
+    iaCantarFlor(true);
+    return;
+  }
+  const cfg=NIVELES[difficulty];
+  const acepta=cfg.motor==='prob'?iaEnvidoResponder(G.envidoNivel):heurEnvidoResponde();
+  mostrarCanto(acepta?'✅ '+rnd(frasesAcepta):'❌ '+rnd(frasesNoQuiere),'ia');
+  resolverEnvido(acepta,'J');
+}
+
+/* cantante = quien cantó el envido; aceptado = si el otro dijo "quiero" */
+function resolverEnvido(aceptado,cantante){
+  const nivel=G.envidoNivel;
+  G.envidoJugado=true; G.envidoEstado='resuelto';
+  if(!aceptado){
+    const pts=1;   // no querer envido o falta envido = 1 punto para quien cantó
+    if(cantante==='J'){
+      G.scoreJ+=pts; addBubble(rnd(frasesRendicion));
+      setEstado(`❌ IA no quiere. <span class="hl">Ganas ${pts} punto${pts>1?'s':''} de Envido</span>`);
+    } else {
+      G.scoreIA+=pts; addBubble(rnd(frasesVictoriaIA));
+      setEstado(`❌ No quisiste. <span class="hl-r">IA gana ${pts} de Envido</span>`);
+    }
+    renderScore(); trasResolucion(); return;
+  }
+  const pJ=calcEnvido(G.manoJ,G.vira), pIA=calcEnvido(G.manoIA,G.vira);
+  const faltaPts=Math.max(1,puntosMeta-Math.max(G.scoreJ,G.scoreIA));
+  const pts=nivel===3?faltaPts:2;
+  const gJ=pJ>pIA||(pJ===pIA&&G.mano==='J');       // en caso de empate gana quien es mano
+  G.envidoRev={J:pJ,IA:pIA};
+  const txt=`📊 Envido: <span class="hl">Tú ${pJ}</span> vs <span class="hl-r">IA ${pIA}</span>`;
+  if(gJ){
+    G.scoreJ+=pts; STATS.envidos++;
+    setEstado(`${txt} — <span class="hl">¡Ganaste ${pts} pts!</span>`);
+    playBeep(523,0.15); playBeep(659,0.2);
+  } else {
+    G.scoreIA+=pts; addBubble(rnd(frasesVictoriaIA));
+    setEstado(`${txt} — <span class="hl-r">IA gana ${pts} pts</span>`);
+  }
+  addBubble(`${txt} → ${gJ?'ganas':'gana la IA'} ${pts}`,false);
+  renderScore(); trasResolucion();
+}
+
+/* ── FLOR ── */
+function iaCantarFlor(forzar){
+  if(G.florEstado!=='libre'||G.ronda>0||G.jugadasIA.length>0||!tieneFlor(G.manoIA,G.vira))return false;
+  if(G.florJugado&&!forzar)return false;
+  G.florEstado='cantado-IA'; G.envidoJugado=true; G.florJugado=true;
+  const reservada=esFlorReservada(G.manoIA,G.vira);
+  playBeep(523,0.15); playBeep(659,0.15); playBeep(784,0.15);
+  addBubble(reservada?rnd(frasesFlorRes):rnd(frasesFlor));
+  $('response-title').textContent=reservada?'🌸✨ IA canta FLOR RESERVADA — ¿Tienes Flor?':'🌸 IA canta FLOR — ¿Tienes Flor?';
+  $('btn-accept').textContent='🌸 TENGO FLOR';
+  $('btn-reject').textContent='✘ NO TENGO';
+  G.florRespondiendo=true; G.bloqueado=true;
+  renderHands(); renderButtons();
+  return true;
+}
+function iaResponderFlor(){
+  if(G.manoGanada)return;
+  if(tieneFlor(G.manoIA,G.vira)){
+    G.florEstado='contraflor';
+    mostrarCanto('🌸 ¡Yo también tengo Flor!','ia');
+    setEstado(`🌸 <span class="hl-r">¡IA también tiene FLOR! → CONTRAFLOR</span>`);
+    tarde(resolverContraflor,1200);
+    return;
+  }
+  G.florEstado='resuelta';
+  const pts=puntosFlor(G.manoJ,G.vira);
+  const reservada=esFlorReservada(G.manoJ,G.vira);
+  if(reservada)STATS.reservadas++; else STATS.flores++;
+  mostrarCanto('❌ '+rnd(frasesNoQuiere),'ia');
+  setEstado(`🌸 ${reservada?'¡FLOR RESERVADA!':'¡FLOR!'} <span class="hl">Ganas ${pts} puntos</span>`);
+  G.scoreJ+=pts; renderScore();
+  playBeep(523,0.15); playBeep(659,0.15); playBeep(784,0.2);
+  trasResolucion();
+}
+function responderFlorJugador(tieneJ){
+  G.florRespondiendo=false;
+  if(tieneJ&&tieneFlor(G.manoJ,G.vira)){
+    G.florEstado='contraflor';
+    setEstado(`🌸 <span class="hl">¡Contraflor!</span> Ambos tienen Flor`);
+    tarde(resolverContraflor,1000);
+  } else {
+    G.florEstado='resuelta';
+    const pts=puntosFlor(G.manoIA,G.vira);
+    addBubble(rnd(frasesVictoriaIA));
+    setEstado(`🌸 No tienes Flor. <span class="hl-r">IA gana ${pts} puntos</span>`);
+    G.scoreIA+=pts; renderScore();
+    trasResolucion();
+  }
+}
+function resolverContraflor(){
+  const pJ=calcFlor(G.manoJ,G.vira), pIA=calcFlor(G.manoIA,G.vira);
+  const ganador=pJ>pIA||(pJ===pIA&&G.mano==='J')?'J':'IA';
+  const ptsG=puntosFlor(ganador==='J'?G.manoJ:G.manoIA,G.vira);
+  G.florEstado='resuelta';
+  if(ganador==='J'){
+    G.scoreJ+=ptsG; STATS.flores++;
+    if(esFlorReservada(G.manoJ,G.vira))STATS.reservadas++;
+    addBubble(rnd(frasesRendicion));
+    setEstado(`🌸 CONTRAFLOR: <span class="hl">Tú ${pJ}</span> vs <span class="hl-r">IA ${pIA}</span> — <span class="hl">¡Ganaste! +${ptsG} pts</span>`);
+    playBeep(523,0.15); playBeep(659,0.15); playBeep(784,0.2);
+  } else {
+    G.scoreIA+=ptsG;
+    addBubble(rnd(frasesVictoriaIA));
+    setEstado(`🌸 CONTRAFLOR: <span class="hl">Tú ${pJ}</span> vs <span class="hl-r">IA ${pIA}</span> — <span class="hl-r">IA gana +${ptsG} pts</span>`);
+    playBeep(440,0.2); playBeep(349,0.3);
+  }
+  renderScore();
+  trasResolucion();
+}
+
+/* ── IA FÁCIL / MEDIA (heurísticas) ── */
+function iaFuerza(){
+  const disp=G.manoIA.filter((_,i)=>!G.jugadasIA.includes(i));
+  return disp.length?Math.max(...disp.map(c=>getFuerza(c,G.vira))):-1;
+}
+function heurCantarTruco(){
+  const ft=fuerzaTotalMano(G.manoIA,G.vira);
+  let umbral=difficulty==='easy'?18:17;
+  if(G.scoreIA<G.scoreJ-6)umbral-=4;
+  if(G.scoreIA>G.scoreJ+6)umbral+=4;
+  const prob=difficulty==='easy'?0.35:0.52;
+  return ft>=umbral&&Math.random()<prob;
+}
+function heurRespondeTruco(nv){
+  const fuerza=iaFuerza();
+  if(difficulty==='easy')return fuerza>=4?'quiero':'no';
+  const th=[0,8,10,12,14][nv];
+  return fuerza>=th?'quiero':'no';
+}
+function heurEnvidoLlamar(){
+  if(G.scoreIA>G.scoreJ+8)return 0;
+  const mi=calcEnvido(G.manoIA,G.vira);
+  const umbral=difficulty==='easy'?30:26;
+  if(mi<umbral)return 0;
+  const restantes=puntosMeta-Math.max(G.scoreJ,G.scoreIA);
+  return (mi>=30&&restantes<=8&&difficulty!=='easy')?3:1;
+}
+function heurEnvidoResponde(){
+  const p=calcEnvido(G.manoIA,G.vira);
+  return difficulty==='easy'?p>=28:p>=24;
+}
+function heurElegirCarta(disp){
+  const F=i=>getFuerza(G.manoIA[i],G.vira);
+  const minI=a=>a.reduce((x,y)=>F(x)<=F(y)?x:y);
+  const maxI=a=>a.reduce((x,y)=>F(x)>=F(y)?x:y);
+  if(G.jugadasJ.length>G.ronda){                       // responde a la carta del jugador
+    const fJ=getFuerza(G.manoJ[G.jugadasJ[G.ronda]],G.vira);
+    const gana=disp.filter(i=>F(i)>fJ);
+    return gana.length?minI(gana):minI(disp);
+  }
+  if(G.ronda===0){                                     // sale: carta del medio
+    const s=disp.slice().sort((a,b)=>F(a)-F(b));
+    return s[Math.floor(s.length/2)];
+  }
+  return maxI(disp);                                   // vueltas siguientes: la mejor
+}
+
+/* ============================================================
+   RONDAS Y MANO
+   ============================================================ */
+function resolverRonda(){
+  if(G.manoGanada)return;
+  const r=G.ronda;
+  if(G.jugadasJ.length<=r||G.jugadasIA.length<=r){ continuar(); return; }
+  const cJ=G.manoJ[G.jugadasJ[r]], cIA=G.manoIA[G.jugadasIA[r]];
+  const fJ=getFuerza(cJ,G.vira), fIA=getFuerza(cIA,G.vira);
+  const resultado=fJ>fIA?'J':(fIA>fJ?'IA':'E');
+  G.resultadoRondas.push(resultado);
+  renderBattle();
+  if(resultado==='J')      { setEstado(`🏆 Vuelta ${r+1}: <span class="hl">¡Ganaste!</span>`); sfx_roundWin(); }
+  else if(resultado==='IA'){ addBubble(rnd(frasesVictoriaIA)); setEstado(`💀 Vuelta ${r+1}: <span class="hl-r">IA gana</span>`); sfx_roundLose(); }
+  else                     setEstado(`🤝 Vuelta ${r+1}: <span class="hl">Empate (parda)</span>`);
+
+  if(decidirMano(G.resultadoRondas,G.mano)){ tarde(resolverMano,1200); return; }
+  G.ronda++;
+  G.turno=resultado==='E'?G.mano:resultado;           // empate: sale quien es mano
+  tarde(()=>{ renderBattle(); continuar(); },1000);
+}
+
+function resolverMano(){
+  const ganador=decidirMano(G.resultadoRondas,G.mano);
+  G.manoGanada=true; G.revelar=true;
+  renderHands(); renderButtons();
+  actualizarModelo(ganador);
+
+  if(G.trucoNivel===4&&G.trucoEstado==='aceptado'){
+    if(ganador==='J'){ G.scoreJ=puntosMeta; setEstado('🏆 <span class="hl">¡GANASTE CON VALE JUEGO!</span>'); playBeep(523,0.2);playBeep(659,0.2);playBeep(784,0.4); }
+    else             { G.scoreIA=puntosMeta; addBubble(rnd(frasesVictoriaIA)); setEstado('💀 IA ganó con Vale Juego'); playBeep(440,0.3);playBeep(349,0.4); }
+    renderScore(); checkVictoria(); return;
+  }
+  const puntos=G.trucoEstado==='aceptado'?TRUCO_PUNTOS[G.trucoNivel]:1;
+  if(ganador==='J'){
+    G.scoreJ+=puntos; STATS.trucos++;
+    setEstado(`🎉 <span class="hl">¡Ganaste la mano! +${puntos} punto${puntos>1?'s':''}</span>`);
+    playBeep(523,0.15); playBeep(659,0.2);
+  } else {
+    G.scoreIA+=puntos; addBubble(rnd(frasesVictoriaIA));
+    setEstado(`💀 <span class="hl-r">IA ganó la mano. +${puntos} punto${puntos>1?'s':''}</span>`);
+    playBeep(349,0.2);
+  }
+  renderScore();
+  if(!checkVictoria())tarde(iniciarNuevaMano,2200);
+}
+
+/* ── NUEVA MANO ── */
+function iniciarNuevaMano(){
+  G.epoca++;
+  clearBubbles();
+  G.mano=G.proxMano; G.proxMano=G.mano==='J'?'IA':'J';
+  const d=repartir();
+  G.manoJ=d.mj; G.manoIA=d.mia; G.vira=d.vira;
+  G.jugadasJ=[]; G.jugadasIA=[]; G.resultadoRondas=[]; G.ronda=0; G.cartasJugadas=[];
+  G.turno=G.mano; G.manoGanada=false; G.revelar=false; G.anCache=null;
+  G.trucoEstado='libre'; G.trucoNivel=0; G.trucoRespondiendo=false; G.trucoCantante=null; G.trucoProximoCantante=null;
+  G.trucoPendIA=false; G.trucoPendJ=false; G.ultimaFrase='';
+  G.envidoEstado='libre'; G.envidoNivel=0; G.envidoRespondiendo=false; G.envidoJugado=false; G.envidoRev=null;
+  G.florEstado='libre'; G.florJugado=false; G.florRespondiendo=false;
+  G.llamadasJ=0; G.cartaSel=-1; G.bloqueado=G.turno!=='J';
+  $('response-panel').style.display='none';
+  renderVira(); renderHands(); renderBattle(); renderScore(); renderButtons();
+
+  const tienePeric=G.manoJ.some(c=>esPerico(c,G.vira));
+  const tienePeria=G.manoJ.some(c=>esPerica(c,G.vira));
+  const tieneF=tieneFlor(G.manoJ,G.vira);
+  const reservada=tieneF&&esFlorReservada(G.manoJ,G.vira);
+  let extra='';
+  if(tienePeric)extra+=` <span class="hl">✨ ¡Perico!</span>`;
+  if(tienePeria)extra+=` <span class="hl">✨ ¡Perica!</span>`;
+  if(reservada)extra+=` <span class="flor-badge">🌸✨ FLOR RESERVADA</span>`;
+  else if(tieneF)extra+=` <span class="flor-badge">🌸 FLOR</span>`;
+  setEstado(`🎴 Nueva mano. <span class="hl">${G.turno==='J'?'Tú empiezas':'IA empieza'}.</span>${extra}`);
+
+  if(G.turno==='IA')tarde(iaTurno,1300);
+}
+
+/* ── CONFETTI ── */
+function launchConfetti(isVictory){
+  const container=document.createElement('div');
+  container.id='confetti-container';
+  container.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden;';
+  document.body.appendChild(container);
+  const colors=isVictory?
+    ['#c9a84c','#e8c96e','#f5edd8','#ffd700','#ff9900','#ffffff','#44ff44']:
+    ['#c0392b','#8b0000','#ff6666','#444','#222','#660000'];
+  for(let i=0;i<(isVictory?120:60);i++){
+    const p=document.createElement('div');
+    const size=(Math.random()*10+5)+'px';
+    const left=(Math.random()*100)+'%';
+    const delay=(Math.random()*1.5)+'s';
+    const dur=(Math.random()*2+2)+'s';
+    const color=colors[Math.floor(Math.random()*colors.length)];
+    const shape=Math.random()>0.5?'50%':'0';
+    p.style.cssText=`position:absolute;width:${size};height:${size};background:${color};
+      left:${left};top:-20px;border-radius:${shape};opacity:0.9;
+      animation:confettiFall ${dur} ${delay} ease-in forwards;
+      transform:rotate(${Math.random()*360}deg);`;
+    container.appendChild(p);
+  }
+  setTimeout(()=>{ if(container.parentNode) container.parentNode.removeChild(container); },5000);
+}
+
+/* ── VICTORIA ── */
+function checkVictoria(){
+  const diffL={easy:'🎮 Fácil',medium:'⚖️ Medio',hard:'🔥 Difícil',expert:'🧠 Experto',impossible:'💀 Imposible'}[difficulty]||difficulty;
+  if(G.scoreJ>=puntosMeta){
+    STATS.ganadas++;
+    sfx_victoria();
+    setTimeout(()=>{
+      launchConfetti(true);
+      $('modal-title').textContent='🏆 ¡VICTORIA! 🏆';
+      $('modal-sub').textContent=`Ganaste ${G.scoreJ} - ${G.scoreIA} · Nivel: ${diffL}`;
+      $('modal-stars').style.display='block';
+      $('modal').classList.add('victoria'); $('modal').classList.remove('derrota');
+      $('modal').style.display='flex';
+    },800);
+    return true;
+  }
+  if(G.scoreIA>=puntosMeta){
+    STATS.perdidas++;
+    sfx_derrota();
+    setTimeout(()=>{
+      launchConfetti(false);
+      $('modal-title').textContent='💀 DERROTA 💀';
+      $('modal-sub').textContent=`Perdiste ${G.scoreIA} - ${G.scoreJ} · Nivel: ${diffL}`;
+      $('modal-stars').style.display='none';
+      $('modal').classList.add('derrota'); $('modal').classList.remove('victoria');
+      $('modal').style.display='flex';
+    },800);
+    return true;
+  }
+  return false;
+}
+
+/* ── STATS ── */
+function renderStats(){
+  $('st-ganadas').textContent=STATS.ganadas; $('st-perdidas').textContent=STATS.perdidas;
+  $('st-trucos').textContent=STATS.trucos;   $('st-envidos').textContent=STATS.envidos;
+  $('st-flores').textContent=STATS.flores;   $('st-reservadas').textContent=STATS.reservadas;
+}
+
+/* ── INIT ── */
+function nuevaPartida(){
+  G.epoca++;
+  G.scoreJ=0; G.scoreIA=0; G.proxMano='J'; G.modelo={llamadas:0,perdidos:0};
+  G.trucoRespondiendo=G.envidoRespondiendo=G.florRespondiendo=false;
+  clearBubbles();
+  iniciarNuevaMano();
+}
+function iniciarJuego(){
+  difficulty=$('difficulty-select').value;
+  soundEnabled=$('sound-toggle').checked;
+  puntosMeta=parseInt($('points-select').value);
+  $('meta-label').textContent=`Meta: ${puntosMeta}`;
+  $('start-menu').style.display='none';
+  if(soundEnabled){ getAudioCtx(); sfx_shuffle(); startMusic(); }
+  nuevaPartida();
+}
+
+/* ── EVENTS ── */
+$('start-game-btn').addEventListener('click', iniciarJuego);
+$('btn-play-card').addEventListener('click', ()=>{ sfx_cardPlay(); playCard(); });
+$('btn-truco').addEventListener('click', ()=>{ sfx_truco(); cantarTruco(); });
+$('btn-envido').addEventListener('click', ()=>{ sfx_envido(); cantarEnvido(1); });
+$('btn-falta-envido').addEventListener('click', ()=>{ sfx_envido(); cantarEnvido(3); });
+$('btn-accept').addEventListener('click', aceptarRespuesta);
+$('btn-reject').addEventListener('click', rechazarRespuesta);
+$('btn-flor').addEventListener('click', ()=>{ sfx_flor(); cantarFlor(); });
+$('modal-btn').addEventListener('click', ()=>{
+  $('modal').style.display='none';
+  if(soundEnabled){ sfx_shuffle(); }
+  nuevaPartida();
+});
+$('btn-raise').addEventListener('click', ()=>{ sfx_truco(); subirTruco(); });
+$('btn-env-first').addEventListener('click', ()=>{ sfx_envido(); cantarEnvido(1,true); });
+$('btn-falta-first').addEventListener('click', ()=>{ sfx_envido(); cantarEnvido(3,true); });
+$('stats-btn').addEventListener('click', ()=>{ renderStats(); $('stats-panel').style.display='flex'; });
+$('stats-close').addEventListener('click', ()=>{ $('stats-panel').style.display='none'; });
+$('help-btn').addEventListener('click', ()=>{
+  alert('🎴 TRUCO VENEZOLANO - REGLAS\n\n📈 JERARQUÍA:\nPerico > Perica > As Espadas > As Bastos > 7 Espadas > 7 Oros > 3 > 2 > As > Rey > Caballo > Sota > 7 > 6 > 5 > 4\n\n💬 ENVIDO: Se canta al inicio de la primera vuelta, antes de jugar carta.\nSumás 20 + tus dos cartas más altas del mismo palo.\n\n🔥 TRUCO: Truco(3) → Retruco(6) → Vale Nueve(9) → Vale Juego(partida)\n\n🌸 FLOR: Tres cartas del mismo palo. Perico+Perica también es Flor.\nFlor Reservada (Perico+Perica) vale 6 puntos.\n\n💬 Si no quieren envido o falta envido, 1 punto para quien cantó.\n💬 Si empatan en envido o flor gana quien es mano.\n⬆ Puedes subir la apuesta al responder un truco.\n\n🏆 Meta: 24 puntos (12 malos + 12 buenos)');
+});
+$('music-btn').addEventListener('click', ()=>{ toggleMusic(); });
+
+// Sonido al seleccionar carta (override de selectCard)
+const _selectCardOrig = selectCard;
+window.selectCard = function(i){
+  _selectCardOrig(i);
+  if(G.cartaSel===i) sfx_select();
+};
+
+$('start-menu').style.display='flex';
+</script>
+</body>
+</html>
